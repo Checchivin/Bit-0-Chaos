@@ -1,0 +1,6 @@
+.godot/
+__pycache__/
+builds/
+*.tmp
+.DS_Store
+milestones/*.bundle
