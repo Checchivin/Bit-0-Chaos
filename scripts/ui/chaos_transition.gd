@@ -3,15 +3,13 @@ extends Control
 
 var progress: float = 0
 var accent: Color = Color("ebf5e8")
-var caption: Label
+@onready var caption: Label = %Caption
 var reduced: bool = false
 var destination: int = 0
 
 func _ready() -> void:
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
-	caption=Label.new(); caption.position=Vector2(80,388); caption.size=Vector2(656,120)
-	caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; caption.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-	caption.add_theme_font_size_override("font_size",28); add_child(caption)
+	caption.mouse_filter=Control.MOUSE_FILTER_IGNORE
 
 func _draw() -> void:
 	draw_rect(Rect2(0,0,1100,860),Color(0.02,0.03,0.06,0.78))

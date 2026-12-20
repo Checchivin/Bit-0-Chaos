@@ -1,0 +1,52 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player_ship.gd" id="1_ship"]
+[ext_resource type="Texture2D" path="res://assets/sprites/era_00/player.png" id="2_player"]
+[ext_resource type="Texture2D" path="res://assets/sprites/era_00/weapon.png" id="3_weapon"]
+[ext_resource type="Texture2D" path="res://assets/sprites/era_00/engine.png" id="4_engine"]
+
+[sub_resource type="AtlasTexture" id="Atlas_player_0"]
+atlas = ExtResource("2_player")
+region = Rect2(0, 0, 32, 32)
+[sub_resource type="AtlasTexture" id="Atlas_player_1"]
+atlas = ExtResource("2_player")
+region = Rect2(32, 0, 32, 32)
+[sub_resource type="SpriteFrames" id="Frames_player"]
+animations = [{"frames": [{"duration": 1.0, "texture": SubResource("Atlas_player_0")}, {"duration": 1.0, "texture": SubResource("Atlas_player_1")}], "loop": true, "name": &"idle", "speed": 6.0}]
+
+[sub_resource type="AtlasTexture" id="Atlas_weapon_0"]
+atlas = ExtResource("3_weapon")
+region = Rect2(0, 0, 32, 32)
+[sub_resource type="AtlasTexture" id="Atlas_weapon_1"]
+atlas = ExtResource("3_weapon")
+region = Rect2(32, 0, 32, 32)
+[sub_resource type="SpriteFrames" id="Frames_weapon"]
+animations = [{"frames": [{"duration": 1.0, "texture": SubResource("Atlas_weapon_0")}, {"duration": 1.0, "texture": SubResource("Atlas_weapon_1")}], "loop": true, "name": &"idle", "speed": 6.0}]
+
+[sub_resource type="AtlasTexture" id="Atlas_engine_0"]
+atlas = ExtResource("4_engine")
+region = Rect2(0, 0, 32, 32)
+[sub_resource type="AtlasTexture" id="Atlas_engine_1"]
+atlas = ExtResource("4_engine")
+region = Rect2(32, 0, 32, 32)
+[sub_resource type="SpriteFrames" id="Frames_engine"]
+animations = [{"frames": [{"duration": 1.0, "texture": SubResource("Atlas_engine_0")}, {"duration": 1.0, "texture": SubResource("Atlas_engine_1")}], "loop": true, "name": &"idle", "speed": 6.0}]
+
+[node name="PlayerShip" type="Node2D"]
+script = ExtResource("1_ship")
+
+[node name="Engine" type="AnimatedSprite2D" parent="."]
+unique_name_in_owner = true
+sprite_frames = SubResource("Frames_engine")
+animation = &"idle"
+
+[node name="Hull" type="AnimatedSprite2D" parent="."]
+unique_name_in_owner = true
+sprite_frames = SubResource("Frames_player")
+animation = &"idle"
+
+[node name="Weapon" type="AnimatedSprite2D" parent="."]
+unique_name_in_owner = true
+sprite_frames = SubResource("Frames_weapon")
+animation = &"idle"
+

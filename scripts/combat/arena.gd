@@ -30,18 +30,15 @@ var high_water: Vector3i = Vector3i.ZERO
 var player: AnimatedSprite2D
 var weapon: AnimatedSprite2D
 var engine: AnimatedSprite2D
+@onready var player_ship: PlayerShip = $PlayerShip
+@onready var enemy_host: Node2D = $Enemies
 func _ready() -> void:
-	for family: String in ["player","weapon","engine"]:
-		var layer := AnimatedSprite2D.new(); layer.sprite_frames=Visuals.frames(0,family); layer.play("idle"); add_child(layer)
-		if family=="player": player=layer
-		elif family=="weapon": weapon=layer
-		else: engine=layer
+	player=player_ship.hull
+	weapon=player_ship.weapon
+	engine=player_ship.engine
 func apply_art() -> void:
 	era=profile.display_era()
-	player.sprite_frames=Visuals.component(era,"player",int(profile.levels[0])); player.play("idle")
-	weapon.sprite_frames=Visuals.component(era,"weapon",int(profile.levels[1])); weapon.play("idle")
-	engine.sprite_frames=Visuals.component(era,"engine",int(profile.levels[2])); engine.play("idle")
-	engine.z_index=0; player.z_index=1; weapon.z_index=2
+	player_ship.apply_art(era,profile.levels)
 	weapon.scale=Vector2.ONE; player.scale=Vector2.ONE; engine.scale=Vector2.ONE
 	for enemy: Actor in enemies: enemy.apply_art(era)
 func clear_transients() -> void:
@@ -81,7 +78,7 @@ func spawn(spec: Dictionary) -> void:
 	if enemy.kind==9: PrismWarden.initialize(enemy,run.seed_value,run.wave)
 	if enemy.kind==10: ScrapColossus.initialize(enemy,run.seed_value,run.wave)
 	if enemy.kind==11: ChaosEngine.initialize(enemy,run.seed_value,run.wave)
-	add_child(enemy); enemies.append(enemy)
+	enemy_host.add_child(enemy); enemies.append(enemy)
 	if enemy.kind in [4,5,7]: lesson.emit({4:"guardian",5:"splitter",7:"lancer"}[enemy.kind])
 	if enemy.kind>=8: boss_audio(enemy,"")
 func boss_audio(boss: Actor, previous: String, launched: bool = false) -> void:

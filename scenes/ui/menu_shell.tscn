@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[node name="Menu" type="PanelContainer"]
+offset_left = 237.0
+offset_top = 147.0
+offset_right = 887.0
+offset_bottom = 707.0
+
+[node name="ScrollContainer" type="ScrollContainer" parent="."]
+custom_minimum_size = Vector2(600, 500)
+horizontal_scroll_mode = 0
+
+[node name="MenuBox" type="VBoxContainer" parent="ScrollContainer"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+

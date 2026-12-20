@@ -77,7 +77,13 @@ The packaging script checks both exported resource packs and starts the macOS re
 ## Development and validation
 
 - Run `tools/check.sh` from the project root. Set `GODOT_BIN` for another engine location. Godot logs go to `builds/validation/` and the contact sheet to `builds/art-contact-sheet.png`. Tests use project-local sandbox saves.
-- Balance data lives in `resources/balance.json`. Menus and run state start in `scripts/main.gd`, combat runs in `scripts/arena.gd`, and wave and upgrade rules are in `scripts/rules.gd` and `scripts/wave_director.gd`. Profile transactions and slot management are in `scripts/profile.gd` and `scripts/save_slots.gd`.
+- Balance data lives in `resources/balance.json`. Application coordination is in `scripts/core/main.gd`; run state, profiles, saves and reports are in `scripts/core/`. Combat is in `scripts/combat/`, with boss behavior in `scripts/combat/bosses/`. Input/audio, HUD/menu presentation, player presentation, and shared pixel visuals live in `scripts/input/`, `scripts/audio/`, `scripts/ui/`, `scripts/player/`, and `scripts/presentation/` respectively.
+
+## Editing guide
+
+Open `scenes/main.tscn` to inspect the saved `Playfield`, `HUD`, title artwork, dimmer, pilot preview, menu shell, and chaos transition before pressing Play. The arena composition is `scenes/arena.tscn`; the reusable ship and its `Engine`, `Hull`, and `Weapon` layers are `scenes/player/player_ship.tscn`. HUD layout and preview values are in `scenes/ui/flight_hud.tscn`, and stable menu structure is in `scenes/ui/menu_shell.tscn`.
+
+Enemy presentation is in `scenes/enemy.tscn`; combat lifecycle and wave rules are in `scripts/combat/`, and boss behavior is in `scripts/combat/bosses/` rather than the UI controller. Projectiles, hostile shots, temporary effects, wave spawns, and menu entries appear only at runtime in the Remote tree. Move the saved `Hull` group in the ship/HUD scene to adjust the authored group; runtime updates change values and visibility but do not replace authored layout positions.
 - Run `python3 tools/make_art.py` or `python3 tools/make_audio.py` to regenerate the original sprites or audio. The asset manifests record provenance and runtime metadata. Import the project again and run the checks after regenerating assets.
 - Run Godot headless with `--script tools/art_proof.gd`, `tools/enemy_identity_proof.gd`, or `tools/title_proof.gd` to generate visual proofs. The title tool accepts `-- --sandbox-profile`. Run `tools/presentation_preview.gd` with the graphical Godot display driver to capture the live screens. The UI proof tools write to `builds/ui-proofs/`.
 - Portable Git history is in `milestones/source-history.bundle`. To inspect it, clone the bundle into a new directory.

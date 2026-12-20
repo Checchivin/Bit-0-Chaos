@@ -34,7 +34,11 @@ var attack_interval: float = 1
 var art_era: int = 0
 func setup(type_value: int, era: int) -> void:
 	kind=type_value; art_era=era
-	sprite=AnimatedSprite2D.new(); add_child(sprite); apply_art(era)
+	if sprite==null:
+		sprite=get_node_or_null("Sprite") as AnimatedSprite2D
+	if sprite==null:
+		sprite=AnimatedSprite2D.new(); sprite.name="Sprite"; add_child(sprite)
+	apply_art(era)
 	if kind==3: sprite.scale=Vector2(3,3)
 
 func apply_art(era: int) -> void:

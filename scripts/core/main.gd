@@ -9,7 +9,7 @@ var viewport: SubViewport
 var display: TextureRect
 var menu: PanelContainer
 var menu_box: VBoxContainer
-var hud: Label
+var hud: FlightHUD
 var boss_bar: ProgressBar
 var sidebar: Label
 var hint: Label
@@ -87,56 +87,33 @@ func _ready() -> void:
 		InputRouter.restore(profile.settings.bindings,float(profile.settings.deadzone))
 		reports.directory=saves.legacy_reports; reports.initialize(profile)
 		reports.enabled=bool(profile.settings.playtest_reports) and DisplayServer.get_name()!="headless"
-	audio=GameAudio.new(); add_child(audio); audio.configure(profile.settings)
-	viewport=SubViewport.new(); viewport.size=Vector2i(384,384); viewport.transparent_bg=false; viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS; viewport.world_2d=World2D.new(); add_child(viewport)
-	arena=preload("res://scenes/arena.tscn").instantiate(); arena.process_mode=Node.PROCESS_MODE_PAUSABLE
-	arena.profile=profile; arena.run=run; arena.reports=reports; viewport.add_child(arena)
+	audio=$GameAudio
+	audio.configure(profile.settings)
+	viewport=$Playfield/Viewport
+	arena=$Playfield/Viewport/Arena
+	arena.process_mode=Node.PROCESS_MODE_PAUSABLE
+	arena.profile=profile; arena.run=run; arena.reports=reports
 	arena.cleared.connect(encounter_cleared); arena.died.connect(on_death); arena.cue.connect(play_arena_cue); arena.lesson.connect(queue_lesson)
-	display=TextureRect.new(); display.texture=viewport.get_texture(); display.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-	display.position=Vector2(24,64); display.size=Vector2(768,768); display.pivot_offset=Vector2(384,384); add_child(display)
-	hud=label_at(Vector2(24,16),Vector2(1050,40),22)
-	boss_bar=ProgressBar.new(); boss_bar.position=Vector2(24,50); boss_bar.show_percentage=false
-	var bar_fill := StyleBoxFlat.new(); bar_fill.bg_color=Visuals.accent(profile.display_era())
-	boss_bar.add_theme_stylebox_override("fill",bar_fill)
-	var bar_background := StyleBoxFlat.new(); bar_background.bg_color=Color("26333e")
-	boss_bar.add_theme_stylebox_override("background",bar_background)
-	add_child(boss_bar); boss_bar.size=Vector2(768,8); boss_bar.hide()
-	sidebar=label_at(Vector2(817,396),Vector2(245,234),18)
-	hint=label_at(Vector2(817,688),Vector2(246,126),16)
-	hull_meter=make_meter(Vector2(817,166))
-	pulse_meter=make_meter(Vector2(817,274))
-	hull_value=label_at(Vector2(817,122),Vector2(245,40),26)
-	pulse_value=label_at(Vector2(817,230),Vector2(245,40),26)
-	flight_value=label_at(Vector2(817,314),Vector2(245,60),17)
-	var figures := SystemFont.new()
-	figures.font_names=PackedStringArray(["Menlo","Consolas","DejaVu Sans Mono","Liberation Mono"])
-	for value: Label in [hull_value,pulse_value,flight_value]:
-		value.add_theme_font_override("font",figures)
-	tutorial_art=TextureRect.new()
-	tutorial_art.position=Vector2(817,622)
-	tutorial_art.size=Vector2(64,64)
-	tutorial_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tutorial_art.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-	tutorial_art.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	add_child(tutorial_art)
-	dimmer=ColorRect.new(); dimmer.size=Vector2(1100,860); dimmer.color=Color(0.015,0.02,0.04,0.72)
-	dimmer.mouse_filter=Control.MOUSE_FILTER_IGNORE; dimmer.z_index=1; add_child(dimmer)
-	pilot_art=PilotDisplay.new(); pilot_art.z_index=1; add_child(pilot_art)
-	menu=PanelContainer.new(); menu.position=Vector2(150,140); menu.size=Vector2(650,560); add_child(menu)
+	display=$Playfield/Display; display.texture=viewport.get_texture()
+	hud=$HUD; boss_bar=hud.boss_health; sidebar=hud.sidebar; hint=hud.hint
+	hull_meter=hud.hull_meter; pulse_meter=hud.pulse_meter; hull_value=hud.hull_value; pulse_value=hud.pulse_value; flight_value=hud.flight_value; tutorial_art=hud.tutorial_art
+	dimmer=$Dimmer
+	dimmer.color=Color(0.015,0.02,0.04,0.72)
+	pilot_art=$PilotPreview
+	menu=$Menu
+	menu_scroll=$Menu/ScrollContainer
+	menu_box=$Menu/ScrollContainer/MenuBox
 	var style := StyleBoxFlat.new(); style.bg_color=Color("080d16"); style.border_color=Visuals.accent(profile.display_era()); style.set_border_width_all(2); style.content_margin_left=24; style.content_margin_right=24; style.content_margin_top=18; style.content_margin_bottom=18; menu.add_theme_stylebox_override("panel",style)
-	title_art=preload("res://scripts/title_screen.gd").new(); title_art.profile=profile; title_art.hide(); add_child(title_art)
+	title_art=$TitleArtwork
+	title_art.profile=profile
 	title_art.z_index=1
-	var scroll := ScrollContainer.new(); scroll.custom_minimum_size=Vector2(600,500); menu.add_child(scroll); menu_scroll=scroll
-	menu_box=VBoxContainer.new(); menu_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL; menu_box.add_theme_constant_override("separation",10); scroll.add_child(menu_box)
-	transition_overlay=ChaosTransition.new(); transition_overlay.z_index=1; add_child(transition_overlay); transition_overlay.hide()
-	menu.z_index=3
+	transition_overlay=$ChaosTransition
+	transition_overlay.z_index=1; transition_overlay.hide()
 	Input.joy_connection_changed.connect(controller_changed)
 	get_tree().auto_accept_quit=false
 	if active_save.is_empty(): open_home()
 	else: show_title()
 	update_hud()
-func label_at(pos: Vector2, dimensions: Vector2, font_size: int) -> Label:
-	var label := Label.new(); label.position=pos; label.size=dimensions; label.add_theme_font_size_override("font_size",font_size); label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; add_child(label); return label
 func clear_menu(title: String, text_value: String) -> void:
 	for node: Node in menu_box.get_children():
 		if node is Control: node.release_focus()
@@ -227,16 +204,6 @@ func menu_style(fill: Color, border: Color, width: int, padding: int) -> StyleBo
 	style.content_margin_bottom=6
 	return style
 
-func make_meter(at: Vector2) -> ProgressBar:
-	var meter := ProgressBar.new()
-	meter.position=at
-	meter.size=Vector2(244,10)
-	meter.show_percentage=false
-	meter.add_theme_stylebox_override("background",menu_style(Color("293746"),Color("526273"),1,0))
-	meter.add_theme_stylebox_override("fill",StyleBoxFlat.new())
-	add_child(meter)
-	return meter
-
 func show_layers() -> void:
 	var flight: bool=state in ["combat","transition","pause","leave_run"]
 	display.visible=flight
@@ -281,16 +248,7 @@ func _draw() -> void:
 	var accent: Color=Visuals.accent(era_value)
 	draw_rect(Rect2(0,0,1100,860),Visuals.background(era_value))
 	if display==null or not display.visible: return
-	draw_rect(Rect2(800,64,284,768),Visuals.panel(era_value))
-	draw_rect(Rect2(800,64,284,768),Color(accent,0.4),false,1)
 	draw_rect(Rect2(23,63,770,770),Color(accent,0.4),false,1)
-	draw_line(Vector2(817,192),Vector2(1062,192),Color(accent,0.38))
-	draw_line(Vector2(817,303),Vector2(1062,303),Color(accent,0.38))
-	draw_line(Vector2(817,379),Vector2(1062,379),Color(accent,0.38))
-	var font: Font=ThemeDB.fallback_font
-	PixelType.word(self,"FLIGHT",Vector2(817,80),2,accent)
-	draw_string(font,Vector2(817,122),"Hull",HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color.WHITE)
-	draw_string(font,Vector2(817,228),"Pulse",HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color.WHITE)
 
 func show_art(mode: String, boss: int = -1) -> void:
 	pilot_art.profile=profile
@@ -1170,51 +1128,8 @@ func _physics_process(delta: float) -> void:
 	update_hud()
 	sync_audio()
 func update_hud() -> void:
-	if hud==null or not hud.visible: return
-	var era: int=profile.display_era()
-	var accent: Color=Visuals.accent(era)
-	var rail: String=Rules.RAILS[run.rail].capitalize()+" rail"
-	hud.text="%s  ·  %s"%["Wave %d"%run.wave,rail]
-	if run.practice: hud.text="PRACTICE  ·  %s  ·  Wave %d  ·  %s"%[
-		Rules.ENEMY_NAMES[run.practice_boss],run.wave,rail]
-	if bank_remaining>0 and state=="combat": hud.text+="    "+bank_message
-	var max_hull: float=Rules.max_health(profile.levels)
-	hull_value.text="%s / %d"%[str(roundi(run.health)) if is_equal_approx(run.health,roundf(run.health)) else String.num(run.health,2),roundi(max_hull)]
-	hull_meter.max_value=max_hull
-	hull_meter.value=run.health
-	hull_meter.get_theme_stylebox("fill").bg_color=Visuals.threat(era) if run.health<=max_hull*0.25 else accent
-	pulse_value.text="Ready" if arena.pulse_timer<=0 else "%ds"%ceili(arena.pulse_timer)
-	pulse_value.modulate=accent if arena.pulse_timer<=0 else Color("d7e1eb")
-	pulse_meter.max_value=Rules.cooldown(profile.levels)
-	pulse_meter.value=pulse_meter.max_value-arena.pulse_timer
-	pulse_meter.get_theme_stylebox("fill").bg_color=accent
-	flight_value.text="Targets  %d\nScore    %d"%[arena.targets_remaining(),run.score]
-	var actor: Actor=arena.boss_actor()
-	boss_bar.visible=actor!=null and state in ["combat","pause","leave_run"]
-	sidebar.text=""
-	if actor!=null and boss_bar.visible:
-		boss_bar.max_value=actor.max_hp; boss_bar.value=actor.hp
-		boss_bar.get_theme_stylebox("fill").bg_color=Visuals.threat(era)
-		var status: String=""
-		match actor.kind:
-			8: status=SwarmMother.status(actor)
-			9: status=PrismWarden.status(actor)
-			10: status=ScrapColossus.status(actor)
-			11: status=ChaosEngine.status(actor)
-		sidebar.text="%s\n%s"%[Rules.ENEMY_NAMES[actor.kind].to_upper(),status]
-		if actor.kind==10:
-			for index: int in range(2):
-				var pod: Dictionary=actor.parts[index]
-				sidebar.text+="\n%s %s"%[pod.name,"BROKEN" if float(pod.hp)<=0 else "%d/%d"%[ceili(float(pod.hp)),ceili(float(pod.max_hp))]]
-			var core: Dictionary=actor.parts[2]
-			sidebar.text+="\nCORE %d/%d"%[ceili(float(core.hp)),ceili(float(core.max_hp))] if ScrapColossus.weapons(actor).is_empty() else "\nCORE SHIELDED"
-		elif actor.kind==11: sidebar.text+="\n"+ChaosEngine.action_status(actor)
-	elif run.kind=="regular" and arena.active and arena.spawn_index>0:
-		sidebar.text="CLEAR ESCORTS"
-	hint.text=lesson_text() if state=="combat" and run.kind=="normal" else ""
-	var enemy: int=int({"guardian":4,"splitter":5,"lancer":7}.get(lesson_key,-1))
-	tutorial_art.visible=hud.visible and state=="combat" and run.kind=="normal" and enemy>=0
-	if tutorial_art.visible: tutorial_art.texture=Visuals.enemy_portrait(era,enemy)
+	if hud==null or arena==null: return
+	hud.update_display(profile,run,arena,state,bank_remaining,bank_message,lesson_text())
 
 func queue_lesson(key: String) -> void:
 	if run.practice or key in profile.settings.hints_seen or key==lesson_key or key in lesson_queue: return
