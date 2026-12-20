@@ -11,6 +11,8 @@ extends Control
 @onready var hull_meter: ProgressBar = %HullMeter
 @onready var pulse_meter: ProgressBar = %PulseMeter
 @onready var tutorial_art: TextureRect = %TutorialArt
+@onready var hull_warning: Label = %Warning
+@onready var sidebar_frame: ColorRect = %SidebarFrame
 var current_era: int = 0
 
 var text: String:
@@ -19,11 +21,12 @@ var text: String:
 	set(value):
 		wave_info.text = value
 
-func update_display(profile: Profile, run: RunState, arena: Arena, state: String, bank_remaining: float, bank_message: String, lesson: String) -> void:
+func update_display(profile: Profile, run: RunState, arena: Arena, state: String, bank_remaining: float, bank_message: String, lesson_key: String, lesson_copy: String) -> void:
 	if not visible:
 		return
 	var era: int = profile.display_era()
 	current_era = era
+	sidebar_frame.color = Visuals.panel(era)
 	var rail: String = Rules.RAILS[run.rail].capitalize() + " rail"
 	wave_info.text = "%s  ·  %s" % ["Wave %d" % run.wave, rail]
 	if run.practice:
@@ -34,7 +37,11 @@ func update_display(profile: Profile, run: RunState, arena: Arena, state: String
 	hull_value.text = "%s / %d" % [str(roundi(run.health)) if is_equal_approx(run.health, roundf(run.health)) else String.num(run.health, 2), roundi(max_hull)]
 	hull_meter.max_value = max_hull
 	hull_meter.value = run.health
-	hull_meter.get_theme_stylebox("fill").bg_color = Visuals.threat(era) if run.health <= max_hull * 0.25 else Visuals.accent(era)
+	var low_hull: bool = run.health <= max_hull * 0.25
+	hull_meter.get_theme_stylebox("fill").bg_color = Visuals.threat(era) if low_hull else Visuals.accent(era)
+	hull_warning.visible = low_hull
+	hull_warning.modulate = Visuals.threat(era) if low_hull else Color.WHITE
+	hull_warning.text = "LOW"
 	pulse_value.text = "Ready" if arena.pulse_timer <= 0 else "%ds" % ceili(arena.pulse_timer)
 	pulse_value.modulate = Visuals.accent(era) if arena.pulse_timer <= 0 else Color("d7e1eb")
 	pulse_meter.max_value = Rules.cooldown(profile.levels)
@@ -63,18 +70,14 @@ func update_display(profile: Profile, run: RunState, arena: Arena, state: String
 			sidebar.text += "\nCORE %d/%d" % [ceili(float(core.hp)), ceili(float(core.max_hp))] if ScrapColossus.weapons(actor).is_empty() else "\nCORE SHIELDED"
 	elif run.kind == "regular" and arena.active and arena.spawn_index > 0:
 		sidebar.text = "CLEAR ESCORTS"
-	hint.text = lesson if state == "combat" and run.kind == "normal" else ""
-	var tutorial_enemy: int = int({"guardian": 4, "splitter": 5, "lancer": 7}.get(lesson, -1))
-	tutorial_art.visible = visible and state == "combat" and run.kind == "normal" and tutorial_enemy >= 0
+	hint.text = lesson_copy if state == "combat" and run.kind == "normal" else ""
+	var tutorial_enemy: int = int({"guardian": 4, "splitter": 5, "lancer": 7}.get(lesson_key, -1))
+	tutorial_art.visible = visible and state == "combat" and run.kind == "normal" and not run.practice and tutorial_enemy >= 0
 	if tutorial_art.visible:
 		tutorial_art.texture = Visuals.enemy_portrait(era, tutorial_enemy)
 
 func _draw() -> void:
 	var accent: Color = Visuals.accent(current_era)
-	draw_rect(Rect2(800, 64, 284, 768), Visuals.panel(current_era))
 	draw_rect(Rect2(800, 64, 284, 768), Color(accent, 0.4), false, 1)
-	draw_line(Vector2(817, 192), Vector2(1062, 192), Color(accent, 0.38))
-	draw_line(Vector2(817, 303), Vector2(1062, 303), Color(accent, 0.38))
-	draw_line(Vector2(817, 379), Vector2(1062, 379), Color(accent, 0.38))
 	PixelType.word(self, "FLIGHT", Vector2(817, 80), 2, accent)
 

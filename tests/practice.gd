@@ -12,7 +12,7 @@ func verify(value: bool, message: String) -> void:
 func _initialize() -> void: call_deferred("run_tests")
 
 func find_button(game: Control, prefix: String) -> Button:
-	for child: Node in game.menu_box.get_children():
+	for child: Node in game.menu_nodes():
 		if child is Button and child.text.begins_with(prefix): return child
 	return null
 
@@ -134,7 +134,7 @@ func run_tests() -> void:
 	game.profile.path="res://builds/no-practice-settings/profile.json"; game.save_settings()
 	verify(game.state=="save_error" and paused and game.run.practice,"practice settings save failure blocks safely")
 	game.profile.path=SAVE
-	for child: Node in game.menu_box.get_children():
+	for child: Node in game.menu_nodes():
 		if child is Button: child.pressed.emit(); break
 	verify(game.state=="settings" and game.run.practice and game.profile.checkpoint==checkpoint,"settings retry returns to practice without replacing checkpoint")
 	game.settings_back(); find_button(game,"Exit practice").pressed.emit(); await press_key(KEY_ESCAPE)

@@ -12,7 +12,7 @@ func verify(value: bool, message: String) -> void:
 func _initialize() -> void: call_deferred("run_tests")
 
 func find_button(game: Control, prefix: String) -> Button:
-	for child: Node in game.menu_box.get_children():
+	for child: Node in game.menu_nodes():
 		if child is Button and child.text.begins_with(prefix): return child
 	return null
 

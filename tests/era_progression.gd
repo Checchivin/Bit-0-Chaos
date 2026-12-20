@@ -55,7 +55,7 @@ func run_tests() -> void:
 		verify(disk.highest_era==index and disk.completed_boss_wave==int(Rules.DATA.era_wave_thresholds[index]) and int(disk.checkpoint.wave)==game.run.wave,"era %d and boss/checkpoint survive reload"%index)
 		game.show_shop(false); game.show_visual_menu("shop"); await process_frame; await process_frame
 		verify(game.menu_box.get_child_count()==11 and game.menu_box.get_minimum_size().y<=500,"all seven choices plus Auto/Back fit the menu")
-		for node: Node in game.menu_box.get_children():
+		for node: Node in game.menu_nodes():
 			if node is Button and node.disabled: verify(node.focus_mode==Control.FOCUS_NONE,"locked era skips navigation")
 	# Requirements can be met in the opposite order, across runs, with manual art retained.
 	fresh(game,"purchase-last"); game.profile.completed_boss_wave=200; game.profile.levels=[28,28,27]; game.profile.highest_era=5
@@ -80,7 +80,7 @@ func run_tests() -> void:
 	verify(game.state=="save_error","failed boss settlement pauses on retry UI")
 	disk=Profile.new(); disk.path=old_path; disk.load_profile(); verify(disk.highest_era==0,"failed boss unlock is absent from disk")
 	game.profile.path=old_path
-	for node: Node in game.menu_box.get_children():
+	for node: Node in game.menu_nodes():
 		if node is Button and node.text=="Retry save": node.pressed.emit(); break
 	verify(game.state=="era_reveal" and game.profile.highest_era==1,"retry saves pending boss unlock and reveals once")
 	disk=Profile.new(); disk.path=old_path; disk.load_profile(); verify(disk.highest_era==1 and disk.completed_boss_wave==10,"retry persists boss unlock")

@@ -380,14 +380,80 @@ def ascended_palette(era):
 PALETTES.extend([ascended_palette(5),ascended_palette(6)])
 
 def advanced_grid(name,era,frame,grid,size):
- """Neon circuit outriggers / detached ascendant facets; fixed grids and pivots."""
+ """Neon circuit outriggers / detached ascendant facets; fixed grids and pivots.
+
+ The last three eras deliberately change construction, not only palette.  Keep the
+ weak-point gaps readable at the 96px portrait scale while staying inside the
+ existing sprite pivot and collision envelope.
+ """
  grid=set(grid)
  center=size//2
  if size==96:
-  for side in (-1,1):
-   for t in range(9):
-    grid.add((center+side*(39+t//3),17+t+frame%2))
-    if era==6:grid.add((center+side*(35+t//3),73+t-frame%2))
+  if name=='swarm_mother' and era==5:
+   # Neon brood bays: two framed openings and conductive rails.
+   for side in (-1,1):
+    for y in range(36,64):
+     for x in range(12,18): grid.discard((center+side*x,y))
+    for y in range(34,66,3):
+     for x in range(20,35): grid.add((center+side*x,y))
+  elif name=='swarm_mother' and era==6:
+   # Ascendant carrier: detached brood pods leave deliberate negative space.
+   for side in (-1,1):
+    for y in range(30,70):
+     for x in range(22,31): grid.discard((center+side*x,y))
+    for x in range(34,44):
+     for y in range(24,34): grid.add((center+side*x,y))
+     for y in range(62,72): grid.add((center+side*x,y))
+  elif name=='prism_warden' and era==5:
+   # Swept neon vanes frame a clean central gap.
+   for side in (-1,1):
+    for t in range(23):
+     for w in range(3): grid.add((center+side*(20+t),center-28+t//2+w))
+    for x in range(40,57):
+     for y in range(40,57): grid.discard((x,y))
+  elif name=='prism_warden' and era==6:
+   # Split ascendant crystals: four separated facets around the core.
+   for x in range(37,60):
+    for y in range(37,60): grid.discard((x,y))
+   for side in (-1,1):
+    for t in range(26):
+     for w in range(3):
+      grid.add((center+side*(18+t),center-34+t//2+w))
+      grid.add((center+side*(18+t),center+34-t//2-w))
+  elif name=='scrap_colossus' and era==5:
+   # Neon pods become separate shoulder modules with visible cabling.
+   for side in (-1,1):
+    for y in range(20,44):
+     for x in range(28,38): grid.add((center+side*x,y))
+    for t in range(18): grid.add((center+side*(30+t//3),45+t//2))
+  elif name=='scrap_colossus' and era==6:
+   # The chassis is recessed between two detached, breakable pod silhouettes.
+   for side in (-1,1):
+    for y in range(20,48):
+     for x in range(20,34): grid.discard((center+side*x,y))
+    for x in range(35,45):
+     for y in range(19,34): grid.add((center+side*x,y))
+  elif name=='chaos_engine' and era==5:
+   # Conductive twin rings with four open windows.
+   for y in range(4,92):
+    for x in range(4,92):
+     r=math.hypot(x-center,y-center)
+     if 32<=r<=36 and int((math.atan2(y-center,x-center)+math.pi)*8/math.pi+frame)%4==0: grid.discard((x,y))
+     if 43<=r<=45 and int((math.atan2(y-center,x-center)+math.pi)*8/math.pi+frame)%3==0: grid.add((x,y))
+  elif name=='chaos_engine' and era==6:
+   # Segmented outer ring, suspended inner ring, and an unmistakable empty core.
+   for x in range(34,63):
+    for y in range(34,63): grid.discard((x,y))
+   for ring in [18,31,42]:
+    for t in range(24):
+     angle=t*math.pi/12+frame*math.pi/24
+     if t%4 not in (0,1):
+      grid.add((round(center+math.cos(angle)*ring),round(center+math.sin(angle)*ring)))
+  else:
+   for side in (-1,1):
+    for t in range(9):
+     grid.add((center+side*(39+t//3),17+t+frame%2))
+     if era==6:grid.add((center+side*(35+t//3),73+t-frame%2))
  elif name in ['portal','pulse','explosion']:
   for side in (-1,1):
    for t in range(3):

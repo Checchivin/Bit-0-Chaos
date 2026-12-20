@@ -158,7 +158,7 @@ func run_tests() -> void:
 	verify(game.state=="save_error" and not game.arena.active and paused,"boss settlement save failure blocks progression")
 	var paid: int=game.profile.bits
 	game.profile.path=SAVE
-	for child: Node in game.menu_box.get_children():
+	for child: Node in game.menu_nodes():
 		if child is Button: child.pressed.emit(); break
 	verify(game.state in ["shop","era_reveal"] and game.run.wave==11 and game.profile.bits==paid and paid>banked,"retry banks regular boss reward once and continues to shop")
 	var disk := Profile.new(); disk.path=SAVE; disk.load_profile()

@@ -159,7 +159,7 @@ func smoke() -> void:
 	assert(game.profile.save() and game.profile.valid_file(game.profile.path))
 	game.profile.levels=[6,6,5]; game.profile.completed_boss_wave=30; game.profile.highest_era=1; game.profile.bits=1000; game.purchase(2,true)
 	assert(game.state=="era_reveal" and game.profile.highest_era==2 and game.arena.era==2)
-	for node: Node in game.menu_box.get_children():
+	for node: Node in game.menu_nodes():
 		if node is Button and node.text=="Continue": node.pressed.emit(); break
 	assert(game.state=="hangar" and not game.arena.active)
 	game.profile.levels=[8,10,7]; game.profile.highest_era=3; game.show_title(); game.update_hud()

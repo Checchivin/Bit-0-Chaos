@@ -143,7 +143,7 @@ func run_tests() -> void:
 		game.arena.damage_enemy(boss,1000000); game.profile.path="res://builds/no-chaos-save/profile.json"; game.arena._physics_process(1.0/60)
 		verify(game.state=="save_error" and paused and game.profile.bits==bits+25*(10+2*wave),"failed super settlement blocks with correct reward wave %d"%wave)
 		game.profile.path=SAVE
-		for child: Node in game.menu_box.get_children():
+		for child: Node in game.menu_nodes():
 			if child is Button: child.pressed.emit(); break
 		verify(game.state=="shop" and game.run.wave==wave+1 and game.run.kind=="normal" and game.profile.bits==bits+25*(10+2*wave) and game.profile.settled.count(id)==1,"retry commits super once and continues wave %d"%(wave+1))
 	# Health scales with wave, never with owned DPS.

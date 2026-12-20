@@ -7,7 +7,7 @@ func verify(value: bool, message: String) -> void:
 	if not value: failures.append(message); printerr("FAIL: "+message)
 func _initialize() -> void: call_deferred("run_tests")
 func retry_button(game: Control) -> void:
-	for child: Node in game.menu_box.get_children():
+	for child: Node in game.menu_nodes():
 		if child is Button:
 			child.pressed.emit(); return
 func run_tests() -> void:

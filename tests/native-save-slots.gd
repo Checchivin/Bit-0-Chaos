@@ -3,7 +3,7 @@ extends SceneTree
 func _initialize() -> void: call_deferred("smoke")
 
 func find_button(game: Control, prefix: String) -> Button:
-	for node: Node in game.menu_box.get_children():
+	for node: Node in game.menu_nodes():
 		if node is Button and node.text.begins_with(prefix): return node
 	return null
 

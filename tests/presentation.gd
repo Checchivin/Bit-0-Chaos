@@ -10,7 +10,7 @@ func verify(value: bool, message: String) -> void:
 func _initialize() -> void: call_deferred("run_tests")
 
 func button(game: Control, prefix: String) -> Button:
-	for node: Node in game.menu_box.get_children():
+	for node: Node in game.menu_nodes():
 		if node is Button and node.text.begins_with(prefix): return node
 	return null
 
@@ -20,6 +20,19 @@ func silhouette(era: int, family: String) -> String:
 	for y: int in range(bitmap.get_height()):
 		for x: int in range(bitmap.get_width()/2): result+="1" if bitmap.get_pixel(x,y).a>0 else "0"
 	return result
+
+func opaque_iou(era_a: int, era_b: int, family: String) -> float:
+	var first: Image = Visuals.texture(era_a, family).get_image().get_region(Rect2i(0, 0, 96, 96))
+	var second: Image = Visuals.texture(era_b, family).get_image().get_region(Rect2i(0, 0, 96, 96))
+	var intersection: int = 0
+	var union: int = 0
+	for y: int in range(96):
+		for x: int in range(96):
+			var a: bool = first.get_pixel(x, y).a > 0.0
+			var b: bool = second.get_pixel(x, y).a > 0.0
+			if a and b: intersection += 1
+			if a or b: union += 1
+	return float(intersection) / float(maxi(1, union))
 
 func simulation(game: Control, era_value: int) -> String:
 	game.profile.highest_era=era_value; game.new_run(); game.run.seed_value=4242; game.run.wave=22; game.start_encounter()
@@ -34,6 +47,8 @@ func run_tests() -> void:
 	verify(Rules.era([6,6,6],30)==2 and int(Rules.DATA.available_eras)>=3,"Color Arcade renders at the wave-30 hybrid requirement")
 	for family: String in ["player","drone","diver","weaver","guardian","lancer","swarm_mother","prism_warden","scrap_colossus","chaos_engine"]:
 		verify(silhouette(2,family)!=silhouette(1,family),"Color Arcade has new silhouette geometry: "+family)
+	for family: String in ["swarm_mother","prism_warden","scrap_colossus","chaos_engine"]:
+		verify(opaque_iou(4,5,family)<0.98 and opaque_iou(5,6,family)<0.98,"late-era boss construction changes at Full Spectrum/Neon/Ascendant: "+family)
 	for era_value: int in range(3):
 		for family: String in ["player","weapon","engine"]:
 			var previous: String=silhouette(era_value,family)

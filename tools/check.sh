@@ -7,6 +7,7 @@ python3 tools/audit_audio.py
 "$GODOT_BIN" --headless --path . --log-file "$LOG_DIR/bit-import.log" --editor --import
 "$GODOT_BIN" --headless --path . --log-file "$LOG_DIR/bit-tests.log" --script tests/run.gd -- --sandbox-profile --direct-profile
 "$GODOT_BIN" --headless --path . --log-file "$LOG_DIR/bit-scene-organization.log" --script tests/scene_organization.gd -- --sandbox-profile --direct-profile
+"$GODOT_BIN" --headless --path . --log-file "$LOG_DIR/bit-ui-regressions.log" --script tests/ui_regressions.gd -- --sandbox-profile --direct-profile
 "$GODOT_BIN" --headless --path . --log-file "$LOG_DIR/bit-playthrough.log" --script tests/playthrough.gd -- --sandbox-profile --direct-profile
 "$GODOT_BIN" --headless --path . --log-file "$LOG_DIR/bit-expansion.log" --script tests/expansion.gd -- --sandbox-profile --direct-profile
 "$GODOT_BIN" --headless --path . --log-file "$LOG_DIR/bit-wave-clear.log" --script tests/wave_clear.gd -- --sandbox-profile --direct-profile

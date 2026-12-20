@@ -9,6 +9,10 @@ var viewport: SubViewport
 var display: TextureRect
 var menu: PanelContainer
 var menu_box: VBoxContainer
+var menu_footer: VBoxContainer
+var menu_title: Label
+var menu_body: Label
+var menu_pixel_title: bool = false
 var hud: FlightHUD
 var boss_bar: ProgressBar
 var sidebar: Label
@@ -101,8 +105,14 @@ func _ready() -> void:
 	dimmer.color=Color(0.015,0.02,0.04,0.72)
 	pilot_art=$PilotPreview
 	menu=$Menu
-	menu_scroll=$Menu/ScrollContainer
-	menu_box=$Menu/ScrollContainer/MenuBox
+	menu_scroll=$Menu/Shell/ScrollContainer
+	menu_box=$Menu/Shell/ScrollContainer/MenuBox
+	menu_footer=$Menu/Shell/Footer
+	menu_title=$Menu/Shell/ScrollContainer/MenuBox/ScreenTitle
+	menu_body=$Menu/Shell/ScrollContainer/MenuBox/ScreenBody
+	menu_title.draw.connect(func() -> void:
+		if menu_pixel_title:
+			PixelType.word(menu_title,menu_title.text.to_upper(),Vector2(0,6),3,Color.WHITE))
 	var style := StyleBoxFlat.new(); style.bg_color=Color("080d16"); style.border_color=Visuals.accent(profile.display_era()); style.set_border_width_all(2); style.content_margin_left=24; style.content_margin_right=24; style.content_margin_top=18; style.content_margin_bottom=18; menu.add_theme_stylebox_override("panel",style)
 	title_art=$TitleArtwork
 	title_art.profile=profile
@@ -116,9 +126,15 @@ func _ready() -> void:
 	update_hud()
 func clear_menu(title: String, text_value: String) -> void:
 	for node: Node in menu_box.get_children():
+		if node==menu_title or node==menu_body: continue
 		if node is Control: node.release_focus()
 		menu_box.remove_child(node)
 		node.queue_free()
+	for node: Node in menu_footer.get_children():
+		if node is Control: node.release_focus()
+		menu_footer.remove_child(node)
+		node.queue_free()
+	menu_footer.hide()
 	menu_scroll.scroll_vertical=0
 	menu_scroll.follow_focus=true
 	menu_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -148,29 +164,29 @@ func clear_menu(title: String, text_value: String) -> void:
 		menu_scroll.custom_minimum_size.y=322
 	menu.add_theme_stylebox_override("panel",menu_style(Visuals.panel(profile.display_era()),Visuals.trim(profile.display_era()),1,20))
 	if home: menu.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
-	var title_label := Label.new()
-	title_label.text=title
-	title_label.add_theme_font_size_override("font_size",30)
-	title_label.modulate=Visuals.accent(profile.display_era())
-	if title in ["Hangar","Pilots","Pause"]:
-		title_label.add_theme_color_override("font_color",Color.TRANSPARENT)
-		title_label.draw.connect(func() -> void:
-			PixelType.word(title_label,title.to_upper(),Vector2(0,6),3,Color.WHITE))
-	menu_box.add_child(title_label)
-	var body := Label.new()
-	body.text=text_value
-	body.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	body.custom_minimum_size.x=398 if split else 340
-	body.add_theme_font_size_override("font_size",17)
-	body.add_theme_color_override("font_color",Color("d1dce7"))
-	menu_box.add_child(body)
-	if home: title_label.hide()
-	if text_value.is_empty(): body.hide()
+	menu_title.text=title
+	menu_title.show()
+	menu_title.add_theme_font_size_override("font_size",30)
+	menu_title.modulate=Visuals.accent(profile.display_era())
+	menu_pixel_title=title in ["Hangar","Pilots","Pause"]
+	if menu_pixel_title:
+		menu_title.add_theme_color_override("font_color",Color.TRANSPARENT)
+	else:
+		menu_title.add_theme_color_override("font_color",Color.WHITE)
+	menu_body.text=text_value
+	menu_body.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	menu_body.custom_minimum_size.x=398 if split else 340
+	menu_body.add_theme_font_size_override("font_size",17)
+	menu_body.add_theme_color_override("font_color",Color("d1dce7"))
+	menu_title.visible=not home
+	menu_body.visible=not text_value.is_empty()
+	menu_title.queue_redraw()
 	menu.reset_size()
 	show_layers()
 	apply_presentation()
-func button(text_value: String, callback: Callable, focus: bool = false) -> Button:
+func button(text_value: String, callback: Callable, focus: bool = false, action_id: String = "") -> Button:
 	var item := Button.new()
+	item.set_meta("action_id", action_id if not action_id.is_empty() else text_value.to_lower().replace(" ","_"))
 	item.text=text_value
 	item.alignment=HORIZONTAL_ALIGNMENT_LEFT
 	item.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -186,7 +202,8 @@ func button(text_value: String, callback: Callable, focus: bool = false) -> Butt
 	item.add_theme_color_override("font_pressed_color",Color("080d16"))
 	item.add_theme_color_override("font_hover_pressed_color",Color("080d16"))
 	item.pressed.connect(func() -> void:
-		if item.get_parent()!=menu_box or not item.is_visible_in_tree() or item.disabled: return
+		if item.get_parent()!=menu_box and item.get_parent()!=menu_footer: return
+		if not item.is_visible_in_tree() or item.disabled: return
 		audio.play_cue("ui")
 		callback.call())
 	menu_box.add_child(item)
@@ -428,10 +445,17 @@ func show_title() -> void:
 
 func focus_menu(prefix: String) -> void:
 	if prefix.is_empty(): return
-	for node: Node in menu_box.get_children():
-		if node is Button and node.text.begins_with(prefix):
-			focus_button.call_deferred(node)
-			return
+	for container: VBoxContainer in [menu_box,menu_footer]:
+		for node: Node in container.get_children():
+			if node is Button and (node.text.begins_with(prefix) or str(node.get_meta("action_id", ""))==prefix.to_lower()):
+				focus_button.call_deferred(node)
+				return
+
+func menu_nodes() -> Array[Node]:
+	var nodes: Array[Node] = []
+	nodes.append_array(menu_box.get_children())
+	nodes.append_array(menu_footer.get_children())
+	return nodes
 
 func checkpoint_action() -> String:
 	var cp: Dictionary=profile.checkpoint
@@ -677,7 +701,10 @@ func show_shop(hangar: bool = false, focus: String = "") -> void:
 	var buy: Button=button("Purchase",func() -> void: purchase(hangar_part,hangar))
 	buy.name="Purchase"
 	button("Appearance",func() -> void: show_visual_menu("hangar" if hangar else "shop"))
-	button("Back" if hangar else "Continue to wave %d"%run.wave,close_hangar if hangar else offer_or_continue)
+	var footer_action: Button=button("Back" if hangar else "Continue to wave %d"%run.wave,close_hangar if hangar else offer_or_continue,false,"back" if hangar else "continue")
+	menu_box.remove_child(footer_action)
+	menu_footer.add_child(footer_action)
+	menu_footer.show()
 	preview_track(hangar_part)
 	focus_menu(focus if not focus.is_empty() else PilotDisplay.TRACKS[hangar_part] if hangar else "Continue to wave")
 
@@ -1129,7 +1156,7 @@ func _physics_process(delta: float) -> void:
 	sync_audio()
 func update_hud() -> void:
 	if hud==null or arena==null: return
-	hud.update_display(profile,run,arena,state,bank_remaining,bank_message,lesson_text())
+	hud.update_display(profile,run,arena,state,bank_remaining,bank_message,lesson_key,lesson_text())
 
 func queue_lesson(key: String) -> void:
 	if run.practice or key in profile.settings.hints_seen or key==lesson_key or key in lesson_queue: return

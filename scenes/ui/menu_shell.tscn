@@ -6,12 +6,34 @@ offset_top = 147.0
 offset_right = 887.0
 offset_bottom = 707.0
 
-[node name="ScrollContainer" type="ScrollContainer" parent="."]
-custom_minimum_size = Vector2(600, 500)
+[node name="Shell" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 8
+
+[node name="ScrollContainer" type="ScrollContainer" parent="Shell"]
+size_flags_vertical = 3
+custom_minimum_size = Vector2(600, 0)
 horizontal_scroll_mode = 0
 
-[node name="MenuBox" type="VBoxContainer" parent="ScrollContainer"]
+[node name="MenuBox" type="VBoxContainer" parent="Shell/ScrollContainer"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
+
+[node name="ScreenTitle" type="Label" parent="Shell/ScrollContainer/MenuBox"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 30
+text = "Bit-O-Chaos"
+
+[node name="ScreenBody" type="Label" parent="Shell/ScrollContainer/MenuBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(340, 0)
+theme_override_font_sizes/font_size = 17
+autowrap_mode = 2
+text = "Choose an action."
+
+[node name="Footer" type="VBoxContainer" parent="Shell"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+visible = false
+theme_override_constants/separation = 0
 

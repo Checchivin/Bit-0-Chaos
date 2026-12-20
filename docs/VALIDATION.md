@@ -17,3 +17,11 @@ Keyboard, gamepad buttons and stick axes were exercised with synthetic events. P
 - Both full ZIPs passed integrity and SHA-256 checks. Reassembling the Discord parts reproduced the same hashes.
 
 Native Windows launch and the Windows reassembly helper need a Windows test. On-screen readability, physical controllers, audio mixing, fresh-save balance, and long-session performance need further desktop playtesting. [Build manifest](../builds/playtest/0.6.0-playtest.1/BUILD-MANIFEST.json)
+
+## Artwork, menu and flight readability milestone
+
+The source baseline at `95287fd` passed the existing Godot 4.7 runner before this milestone. The final local run used `GODOT_BIN=/Applications/Godot.app/Contents/MacOS/Godot sh tools/check.sh` and passed 3,752 checks with zero failures, including the 162-check audio audit, the 15 scene-organization checks, 13 new UI-regression checks, and eight late-era art geometry checks. The expected injected save-write diagnostics, macOS certificate warning, and ObjectDB leak warning from the wave-clear path remain warnings rather than failed checks.
+
+New regression coverage is in `tests/ui_regressions.gd`: stable lesson keys and portrait expiry, paused/practice lesson hiding, low-Hull warning and independent meter styles, non-overlapping local text bounds, fixed Wave 5 footer placement, and large-rank Hangar status. Existing UI journey and presentation suites were updated to search both `menu_box` and the saved footer. `tests/presentation.gd` also measures first-frame opaque-mask IOU for Full Spectrum, Neon Overdrive and Chaos Ascendant boss construction.
+
+Late-era boss source changes are limited to `tools/make_art.py` and regenerated `assets/sprites/era_05/` and `assets/sprites/era_06/` boss sheets. The runtime paths, 96×96 grids, frame counts, pivots and audio files were preserved. The graphical Godot proof tools and live `tools/presentation_preview.gd` captures could not be rerun in this environment because standalone Godot launches intermittently crash in the local Metal/SPIR-V path after import; existing baseline captures remain in `builds/ui-proofs/`. Physical controller, audio listening and fullscreen visual inspection remain unverified.

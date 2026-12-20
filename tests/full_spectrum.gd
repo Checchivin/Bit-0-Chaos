@@ -10,7 +10,7 @@ func verify(value: bool, message: String) -> void:
 func _initialize() -> void: call_deferred("run_tests")
 
 func item(game: Control, prefix: String) -> Button:
-	for node: Node in game.menu_box.get_children():
+	for node: Node in game.menu_nodes():
 		if node is Button and node.text.begins_with(prefix): return node
 	return null
 

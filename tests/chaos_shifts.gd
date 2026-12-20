@@ -23,7 +23,7 @@ func run_tests() -> void:
 		game.new_run(); game.run.rail=rail; game.run.wave=5; game.encounter_cleared()
 		verify(game.state=="shop","fifth wave retains upgrade shop rail %d"%rail)
 		await process_frame; await process_frame
-		var button: Button=game.menu_box.get_children()[-1] as Button
+		var button: Button=game.menu_footer.get_child(0) as Button
 		button.grab_focus()
 		await key_event(KEY_SPACE,true); await key_event(KEY_SPACE,false)
 		var selected: int=game.run.rail; var entry: float=game.run.entry_x

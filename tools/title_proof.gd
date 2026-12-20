@@ -37,7 +37,7 @@ func capture() -> void:
 	game.set_physics_process(false); game.arena.set_physics_process(false)
 	game.show_startup_title(); await process_frame; await process_frame
 	var opening_canvas := SVGCanvas.new(); game.title_art.paint(opening_canvas)
-	for node: Node in game.menu_box.get_children():
+	for node: Node in game.menu_nodes():
 		if not node is Button: continue
 		var focused: bool=node.has_focus()
 		opening_canvas.draw_rect(node.get_global_rect(),Visuals.accent(0) if focused else Color("0e1825"))
@@ -54,7 +54,7 @@ func capture() -> void:
 		game.show_title(); game.title_art.set_process(false); game.title_art.clock=0
 		await process_frame; await process_frame
 		var canvas := SVGCanvas.new(); game.title_art.paint(canvas)
-		for node: Node in game.menu_box.get_children():
+		for node: Node in game.menu_nodes():
 			if not node is Control or not node.visible: continue
 			if node is Button:
 				assert(node.get_global_rect().end.y<803,"Every title action must fit above the footer")

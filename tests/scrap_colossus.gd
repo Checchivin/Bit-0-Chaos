@@ -142,7 +142,7 @@ func run_tests() -> void:
 	game.profile.path="res://builds/no-colossus-save/profile.json"; game.arena._physics_process(1.0/60)
 	verify(game.state=="save_error" and paused and not game.arena.active,"failed final settlement blocks progression")
 	var paid: int=game.profile.bits; game.profile.path=SAVE
-	for child: Node in game.menu_box.get_children():
+	for child: Node in game.menu_nodes():
 		if child is Button: child.pressed.emit(); break
 	verify(game.state=="shop" and game.run.wave==31 and game.profile.bits==paid,"retry completes boss settlement without duplicate payment")
 	# Practice exposes the new boss immediately, keeps section damage transient and pays nothing.

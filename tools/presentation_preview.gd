@@ -34,6 +34,11 @@ func capture() -> void:
 	game.lobby_settings.volume=0.0
 	await frame("01-fresh-title")
 	game.start_first_run()
+	game.run.wave=6
+	game.bank_message="+75 Bits banked"
+	game.bank_remaining=3.5
+	game.show_shop(false)
+	await frame("02-wave5-stop")
 	game.profile.settings.playtest_reports=false
 	game.profile.settings.reduced_effects=true
 	game.profile.levels=[5,5,5]; game.profile.highest_era=1
