@@ -32,8 +32,10 @@ func capture() -> void:
 	root.add_child(game)
 	game.set_physics_process(false); game.arena.set_physics_process(false)
 	game.lobby_settings.volume=0.0
+	await frame("00-pilot-selection")
+	game.create_save()
 	await frame("01-fresh-title")
-	game.start_first_run()
+	game.new_run()
 	game.run.wave=6
 	game.bank_message="+75 Bits banked"
 	game.bank_remaining=3.5
@@ -87,8 +89,20 @@ func capture() -> void:
 	game.show_shop(true); game.purchase(2,true)
 	await frame("09-era-reveal")
 	game.close_reveal()
+	game.show_visual_menu("hangar",5,1)
+	await frame("09b-era-gallery")
 	game.show_title(); game.show_practice_menu()
 	await frame("10-boss-practice")
+	game.select_practice_boss(10)
+	game.cycle_practice_era(-1)
+	game.focus_menu("Era")
+	await frame("10b-practice-era")
+	game.show_practice_menu()
+	game.select_boss_rush()
+	await frame("10c-boss-rush")
+	game.open_rush_board()
+	await frame("10d-rush-leaderboard")
+	game.close_rush_board()
 	game.show_title(); game.resume_run()
 	game.open_portal(1,144)
 	game._physics_process(1.3)

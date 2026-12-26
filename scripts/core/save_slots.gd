@@ -2,16 +2,43 @@ class_name SaveSlots
 extends RefCounted
 
 const COUNT: int=3
+const PILOTS := ["original","1","2","3"]
+const RUSH_SUFFIX := ".boss-rush.json"
+const RACE_ALL_SUFFIX := ".race-all.json"
+const PRACTICE_SUFFIX := ".ghost-practice.json"
+const NAME_SUFFIX := ".name.json"
+const FRIENDS_SUFFIX := ".friends.json"
+const PRACTICE_FRIENDS_SUFFIX := ".practice-friends.json"
+const LETTERS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+const NAME_LENGTH := 8
 var directory: String="user://saves"
 var legacy_path: String="user://profile-v1.json"
 var legacy_reports: String="user://playtests"
 var error: String=""
 
 func allowed(id: String) -> bool:
-	return id in ["original","1","2","3"]
+	return id in PILOTS
 
 func title(id: String) -> String:
+	var chosen := pilot_name(id)
+	if not chosen.is_empty(): return chosen
 	return "Original save" if id=="original" else "Pilot "+id
+
+static func valid_name(value: Variant) -> bool:
+	if not value is String or value.is_empty() or value.length()>NAME_LENGTH: return false
+	for c in value:
+		if not LETTERS.contains(c): return false
+	return true
+
+func pilot_name(id: String) -> String:
+	if not allowed(id): return ""
+	var file_path := path(id)+NAME_SUFFIX
+	if not FileAccess.file_exists(file_path): return ""
+	var data: Variant=JSON.parse_string(FileAccess.get_file_as_string(file_path))
+	return data.name if data is Dictionary and valid_name(data.get("name")) else ""
+
+func rename_pilot(id: String, value: String) -> bool:
+	return exists(id) and valid_name(value) and write_preference(path(id)+NAME_SUFFIX,{"name":value})
 
 func path(id: String) -> String:
 	if not allowed(id): return ""
@@ -28,7 +55,7 @@ func exists(id: String) -> bool:
 
 func entries() -> Array[Dictionary]:
 	var result: Array[Dictionary]=[]
-	for id: String in ["original","1","2","3"]:
+	for id: String in PILOTS:
 		if not exists(id): continue
 		var candidate: Profile=load_slot(id)
 		if candidate==null: continue
@@ -44,8 +71,9 @@ func load_slot(id: String) -> Profile:
 		candidate.load_blocked=true; candidate.error="This save is incomplete. Choose another save or restore its files."
 	return candidate
 
-func create_slot(initial_settings: Dictionary = {}) -> String:
+func create_slot(initial_settings: Dictionary = {}, chosen: String = "") -> String:
 	error=""
+	if not chosen.is_empty() and not valid_name(chosen): error="Choose a valid pilot name."; return ""
 	var id: String=""
 	for index: int in range(1,COUNT+1):
 		if not exists(str(index)): id=str(index); break
@@ -56,6 +84,8 @@ func create_slot(initial_settings: Dictionary = {}) -> String:
 	var candidate := Profile.new(); candidate.path=staged.path_join("profile-v1.json")
 	candidate.settings.merge(initial_settings.duplicate(true),true)
 	if not candidate.save(): error=candidate.error; return ""
+	if not chosen.is_empty() and not write_preference(candidate.path+NAME_SUFFIX,{"name":chosen}):
+		error="Could not save the pilot name."; return ""
 	var identity := FileAccess.open(staged.path_join("identity.txt"),FileAccess.WRITE)
 	if identity==null: error="Could not finish the new save."; return ""
 	identity.store_string(staged); identity.flush(); result=identity.get_error(); identity.close()
@@ -118,7 +148,7 @@ func write_preference(target: String, data: Dictionary) -> bool:
 func fingerprint(id: String) -> String:
 	if not exists(id): return ""
 	var value: String=id
-	for candidate: String in [path(id),path(id)+".bak",path(id).get_base_dir().path_join("identity.txt") if id!="original" else ""]:
+	for candidate: String in [path(id),path(id)+".bak",path(id)+RUSH_SUFFIX,path(id)+RACE_ALL_SUFFIX,path(id)+PRACTICE_SUFFIX,path(id)+NAME_SUFFIX,path(id)+FRIENDS_SUFFIX,path(id)+PRACTICE_FRIENDS_SUFFIX,path(id).get_base_dir().path_join("identity.txt") if id!="original" else ""]:
 		if not candidate.is_empty() and FileAccess.file_exists(candidate): value+="/"+FileAccess.get_sha256(candidate)
 	return value
 
@@ -131,7 +161,7 @@ func delete_slot(id: String, expected: String = "") -> bool:
 	var result: Error=DirAccess.make_dir_recursive_absolute(archive.get_base_dir())
 	if result!=OK: error="Could not delete the save: "+error_string(result); return false
 	if id!="original":
-		# Progress, backups and reports leave the selectable slot together.
+		# Progress, backups, rush times and reports leave the selectable slot together.
 		result=DirAccess.rename_absolute(path(id).get_base_dir(),archive)
 		if result!=OK: error="Could not delete the save: "+error_string(result); return false
 		return true

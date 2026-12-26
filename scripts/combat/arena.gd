@@ -5,6 +5,9 @@ signal died
 signal cue(name_value: String)
 signal lesson(key: String)
 var lost_pending: int = 0
+const Ordnance := preload("res://scripts/presentation/ordnance.gd")
+const GhostArt := preload("res://scripts/presentation/ghost_ship.gd")
+const RUSH_INTRO := 1.6
 const ENEMY: PackedScene = preload("res://scenes/enemy.tscn")
 var profile: Profile
 var run: RunState
@@ -30,14 +33,18 @@ var high_water: Vector3i = Vector3i.ZERO
 var player: AnimatedSprite2D
 var weapon: AnimatedSprite2D
 var engine: AnimatedSprite2D
+@onready var starfield = $Starfield
 @onready var player_ship: PlayerShip = $PlayerShip
 @onready var enemy_host: Node2D = $Enemies
 func _ready() -> void:
 	player=player_ship.hull
 	weapon=player_ship.weapon
 	engine=player_ship.engine
+func apply_background() -> void:
+	starfield.configure(era, int(profile.settings.get("background_detail", 2)))
 func apply_art() -> void:
-	era=profile.display_era()
+	era=run.display_era(profile) if run!=null else profile.display_era()
+	apply_background()
 	player_ship.apply_art(era,profile.levels)
 	weapon.scale=Vector2.ONE; player.scale=Vector2.ONE; engine.scale=Vector2.ONE
 	for enemy: Actor in enemies: enemy.apply_art(era)
@@ -45,18 +52,22 @@ func clear_transients() -> void:
 	for enemy: Actor in enemies: enemy.queue_free()
 	enemies.clear(); reinforcements.clear(); shots.clear(); hostile.clear(); effects.clear()
 func begin(keep_pulse: bool = false) -> void:
-	var pulse: Dictionary={}
+	# Seamless waves leave the last kill and Pulse visible until their normal
+	# expiry. Impacts belong to the previous targets and can end immediately.
+	var fades: Array[Dictionary] = []
 	if keep_pulse:
 		for effect: Dictionary in effects:
-			if effect.get("pulse",false): pulse=effect
+			if effect.get("pulse",false) or effect.get("destroyed",false): fades.append(effect)
 	clear_transients(); apply_art(); lost_pending=0; elapsed=0; spawn_index=0; spawn_serial=0; fire_timer=0; invulnerable=1; run.pending=0
-	if not pulse.is_empty(): effects.append(pulse)
+	effects.append_array(fades)
 	if run.kind=="normal": plan=Rules.plan(run.wave,run.seed_value)
 	else:
 		var boss_kind: int=run.practice_boss if run.practice else Rules.regular_boss(run.wave,run.seed_value) if run.kind=="regular" else 11
-		plan.clear(); plan.append({"kind":boss_kind,"x":192.0,"delay":0.0})
+		var delay := RUSH_INTRO if run.has_rush_intro() else 0.0
+		plan.clear(); plan.append({"kind":boss_kind,"x":192.0,"delay":delay})
 	if reports!=null: reports.start(run,profile,-1 if run.kind=="normal" else int(plan[0].kind))
-	active=true; fire_armed=false
+	active=true
+	if run.rush_index<=0 and not (run.series and run.practice_leg>0): fire_armed=false
 func hit_player(amount: float, source: String = "Unknown") -> void:
 	if invulnerable>0 or not active: return
 	var lost: float=minf(run.health,amount)
@@ -109,7 +120,7 @@ func damage_enemy(enemy: Actor, damage_value: float, part: int = -1) -> void:
 		cue.emit("boss_down" if enemy.kind in [3,8,9,10,11] else "destroy")
 		if not run.practice:
 			run.pending+=roundi(int(Rules.DATA.kill_bits[enemy.kind])*(1+0.025*(run.wave-1))); run.score+=100*(enemy.kind+1)
-		if effects.size()<int(Rules.DATA.effect_cap): effects.append({"pos":enemy.position,"life":0.4})
+		if effects.size()<int(Rules.DATA.effect_cap): effects.append({"pos":enemy.position,"life":0.4,"destroyed":true})
 		enemies.erase(enemy)
 		if enemy.kind==5: split_enemy(enemy)
 		if enemy.kind==11: hostile.clear(); enemy.attack.clear()
@@ -164,11 +175,13 @@ func targets_remaining() -> int:
 func fire() -> void:
 	var count: int = Rules.volley_shots(profile.levels)
 	if shots.size()+count>int(Rules.DATA.friendly_cap): return
+	if run.recording!=null: run.recording.cues |= RunState.Ghost.SHOT
 	if reports!=null: reports.count("volleys")
 	for i: int in range(count): shots.append({"pos":Vector2(player_x+(i-(count-1)*0.5)*10,338),"damage":Rules.damage(profile.levels)/count,"life":2.0})
 	cue.emit("shot")
 func special() -> void:
 	if pulse_timer>0: return
+	if run.recording!=null: run.recording.cues |= RunState.Ghost.PULSE
 	if reports!=null: reports.count("pulses")
 	pulse_timer=Rules.cooldown(profile.levels); hostile.clear()
 	for enemy: Actor in enemies.duplicate():
@@ -245,16 +258,25 @@ func _physics_process(delta: float) -> void:
 	weapon.visible=player.visible; engine.visible=player.visible
 	if not active:
 		queue_redraw(); return
+	starfield.advance(delta, bool(profile.settings.get("reduced_effects", false)))
 	var previous_pulse: float=pulse_timer
 	elapsed+=delta; fire_timer=maxf(0,fire_timer-delta); pulse_timer=maxf(0,pulse_timer-delta); invulnerable=maxf(0,invulnerable-delta)
 	if previous_pulse>0 and pulse_timer<=0: cue.emit("pulse_ready")
+	if run.practice: run.practice_seconds+=delta
 	if reports!=null: reports.tick(delta)
 	var player_before: float=player_x
 	move_player(delta)
 	if not Input.is_action_pressed("fire"): fire_armed=true
-	if fire_armed and (Input.is_action_pressed("fire") or bool(profile.settings.auto_fire)) and fire_timer<=0:
-		fire(); fire_timer=float(Rules.DATA.fire_interval)
-	if Input.is_action_just_pressed("special"): special()
+	# Let the player reposition during the next-boss banner without wasting Pulse.
+	var introducing := run.has_rush_intro() and elapsed<RUSH_INTRO
+	if not introducing:
+		if fire_armed and (Input.is_action_pressed("fire") or bool(profile.settings.auto_fire)) and fire_timer<=0:
+			fire(); fire_timer=float(Rules.DATA.fire_interval)
+		if Input.is_action_just_pressed("special"): special()
+	if run.recording!=null: run.recording.capture(run.practice_seconds,player_x)
+	if introducing:
+		queue_redraw()
+		return
 	while not reinforcements.is_empty() and enemies.size()<int(Rules.DATA.enemy_cap):
 		spawn(reinforcements.pop_front())
 	while spawn_index<plan.size() and float(plan[spawn_index].delay)<=elapsed and enemies.size()<int(Rules.DATA.enemy_cap):
@@ -367,12 +389,22 @@ func draw_scrap_colossus(boss: Actor) -> void:
 			draw_line(pos-Vector2(8,4),pos+Vector2(8,6),Color("26333e"),3)
 			continue
 		if part==0:
+			if era >= 2:
+				draw_rect(Rect2(pos-Vector2(10,14),Vector2(20,28)),Visuals.panel(era))
+				for y in [-9,-5,-1]:
+					draw_line(pos+Vector2(-6,y),pos+Vector2(6,y),accent,1)
 			draw_rect(Rect2(pos-Vector2(10,14),Vector2(20,28)),accent,false,2)
 			for side: float in [-1.0,1.0]: draw_line(pos+Vector2(side*5,4),pos+Vector2(side*5,16),accent,3)
 		else:
 			var points := PackedVector2Array([pos+Vector2(0,-15),pos+Vector2(10,0),pos+Vector2(0,15),pos+Vector2(-10,0),pos+Vector2(0,-15)])
+			if era >= 2:
+				draw_colored_polygon(points, Visuals.panel(era))
+				draw_circle(pos,4,accent)
 			draw_polyline(points,accent,2)
 			draw_line(pos+Vector2(0,-7),pos+Vector2(0,12),accent,2)
+		if era >= 4:
+			for side in [-1,1]:
+				draw_rect(Rect2(pos+Vector2(side*5-1,-3 if part else 12),Vector2(2,5)),Visuals.trim(era))
 		draw_rect(Rect2(pos+Vector2(-11,19),Vector2(22*float(boss.parts[part].hp)/float(boss.parts[part].max_hp),3)),accent)
 	var core: Vector2=ScrapColossus.position_of(boss,2)
 	if ScrapColossus.weapons(boss).is_empty(): draw_circle(core,8,Visuals.core(era) if era>=4 else accent)
@@ -418,13 +450,13 @@ func draw_prism_warden(boss: Actor) -> void:
 			var sign_value: float=signf(to.x-from.x)
 			draw_line(to,to+Vector2(-sign_value*6,-5),accent,2); draw_line(to,to+Vector2(-sign_value*6,5),accent,2)
 func _draw() -> void:
-	draw_rect(Rect2(0,0,384,384),Visuals.background(era))
-	draw_background()
 	var rail_ink: Color=Visuals.accent(era)
 	draw_line(Vector2(10,371),Vector2(374,371),rail_ink,1)
 	for end: int in [10,374]:
 		draw_line(Vector2(end,365),Vector2(end,377),rail_ink,2)
 	draw_rect(Rect2(roundf(player_x)-2,369,5,5),rail_ink)
+	if run!=null and run.ghost!=null and not run.ghost_finished():
+		GhostArt.draw(self,run,era,player_x,profile.settings.reduced_effects)
 	for enemy: Actor in enemies:
 		if enemy.kind==11: draw_chaos_engine(enemy)
 		if enemy.kind==10: draw_scrap_colossus(enemy)
@@ -462,63 +494,24 @@ func _draw() -> void:
 		if enemy.kind==1 and enemy.age>1.2 and enemy.age<2.0:
 			for y: int in range(int(enemy.position.y)+20,340,12): draw_rect(Rect2(enemy.position.x-1,y,2,5),Visuals.accent(era))
 	var reduced: bool=bool(profile.settings.get("reduced_effects",false))
-	for shot: Dictionary in shots:
-		if era>=3 and not reduced: draw_line(shot.pos+Vector2(0,5),shot.pos+Vector2(0,12),Color("216b91") if era>=4 else Color("35b69e"),1)
-		draw_texture_rect_region(Visuals.texture(era,"bullet"),Rect2(shot.pos-Vector2(16,16),Vector2(32,32)),Rect2(0,0,32,32))
-	for shot: Dictionary in hostile:
-		if era>=3 and not reduced: draw_line(shot.pos-shot.vel.normalized()*5,shot.pos-shot.vel.normalized()*11,Color("a44842"),1)
-		draw_rect(Rect2(shot.pos-Vector2(3,4),Vector2(6,8)),Visuals.threat(era),false,2)
-		if era>=2: draw_rect(Rect2(shot.pos-Vector2(1,2),Vector2(2,4)),Color("e8f5f1"))
+	if era >= 3 and player.visible and not reduced:
+		Ordnance.exhaust(self,player.position,era,elapsed)
 	for effect: Dictionary in effects:
 		var duration: float=float(effect.get("duration",0.4))
 		var progress: float=clampf(1-float(effect.life)/duration,0,1)
 		if effect.get("pulse",false):
 			var pulse_era: int=int(effect.get("era",era))
 			CombatFX.draw(self,CombatFX.pulse(pulse_era,progress,effect.pos,int(effect.get("tier",0)),reduced))
-			if not reduced and progress<0.55:
+			if pulse_era>=2 and not reduced and progress<0.55:
 				var frame: int=mini(Visuals.frame_count(pulse_era)-1,int(progress*Visuals.frame_count(pulse_era)/0.55))
 				draw_texture_rect_region(Visuals.texture(pulse_era,"pulse"),Rect2(effect.pos-Vector2(32,32),Vector2(64,64)),Rect2(32*frame,0,32,32))
 		elif effect.get("phase",false): CombatFX.draw(self,CombatFX.burst(era,progress,effect.pos,reduced,true))
-		elif era>=3:
+		elif effect.get("impact",false):
 			CombatFX.draw(self,CombatFX.burst(era,progress,effect.pos,reduced))
-			if not effect.get("impact",false): draw_texture_rect_region(Visuals.texture(era,"explosion"),Rect2(effect.pos-Vector2(16,16),Vector2(32,32)),Rect2(32*mini(Visuals.frame_count(era)-1,int(progress*Visuals.frame_count(era))),0,32,32))
-		else: draw_texture_rect_region(Visuals.texture(era,"explosion"),Rect2(effect.pos-Vector2(16,16),Vector2(32,32)),Rect2(32*(int(float(effect.life)*10.0)%2),0,32,32))
-
-func draw_background() -> void:
-	var density: int=int(profile.settings.get("background_detail",2)) if profile!=null else 2
-	if density==0: return
-	if era>=4 and density==2:
-		# Distant station fragments stay dimmer than warning lanes and bullets.
-		for i: int in range(2):
-			var center := Vector2(76+i*227,fmod(i*143+elapsed*0.3,290)+28).round()
-			for ring: int in range(2):
-				draw_arc(center,32+ring*6,PI*0.15,PI*1.8,32,Color("17283b"),1)
-			for side: int in [-1,1]:
-				draw_rect(Rect2(center+Vector2(side*40-9,-5),Vector2(18,10)),Color("17283b"),false,1)
-	var count: int=24 if density==1 else 45
-	for i: int in range(count):
-		var p := Vector2((i*73+19)%384,(i*113+7)%330)
-		draw_rect(Rect2(p,Vector2.ONE),Color("26333e") if era>0 else Visuals.accent(era))
-	if era<2: return
-	# Cosmetic layers depend on simulation time and integer rounding, never RNG.
-	for i: int in range(12 if density==1 else 28):
-		var p := Vector2((i*101+47)%376+4,fmod(i*79+elapsed*(2+i%3),330)+4).round()
-		draw_rect(Rect2(p,Vector2(2,1)),Color("22314e"))
-		if i%5==0: draw_line(p-Vector2(0,1),p+Vector2(0,2),Color("22314e"),1)
-	if density==2:
-		for i: int in range(3):
-			var center := Vector2(62+i*126,76+i*48)
-			for ring: int in range(3): draw_arc(center,23+ring*8,PI*0.1,PI*1.7,24,Color("182339"),1)
-	if profile!=null:
-		for i: int in range(Visuals.detail(int(profile.levels[0]))):
-			for x: float in [8.0,370.0]: draw_rect(Rect2(x,48+i*66,5,24),Color("22314e"),false,1)
-	if era>=3:
-		# A third, slightly nearer layer drifts slowly behind combat. No gameplay RNG.
-		for i: int in range(8 if density==1 else 20):
-			var p := Vector2((i*137+83)%370+7,fmod(i*97+elapsed*(6+i%2),330)+4).round()
-			draw_rect(Rect2(p,Vector2(1,2)),Color("30425d"))
-		if density==2:
-			for i: int in range(3):
-				var origin := Vector2(30+i*138,fmod(i*121+elapsed*0.6,300)+20).round()
-				var diamond := PackedVector2Array([origin,origin+Vector2(7,5),origin+Vector2(0,12),origin+Vector2(-7,5),origin])
-				draw_polyline(diamond,Color("19243b"),1,false)
+		else:
+			Ordnance.explosion(self,effect.pos,era,progress,reduced)
+	# Hazards must remain legible through an explosion, especially in monochrome.
+	for shot: Dictionary in shots:
+		Ordnance.laser(self,shot.pos,era,reduced)
+	for shot: Dictionary in hostile:
+		Ordnance.round_shot(self,shot.pos,shot.vel,era,reduced)

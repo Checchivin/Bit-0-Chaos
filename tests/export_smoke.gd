@@ -10,9 +10,14 @@ func smoke() -> void:
 	if folder.is_empty(): printerr("An isolated test folder is required"); quit(1); return
 	var game: Control=load("res://scenes/main.tscn").instantiate(); root.add_child(game); await process_frame
 	game.set_physics_process(false); game.arena.set_physics_process(false); game.audio.volume=0
-	verify(game.state=="startup_title","release opens on the title")
+	verify(game.state=="save_select","release opens on pilot selection")
 	game.saves.directory=folder.path_join("saves"); game.saves.legacy_path=folder.path_join("absent-profile.json"); game.saves.legacy_reports=folder.path_join("playtests")
-	game.show_save_select(); game.create_save()
+	var controller := InputEventJoypadButton.new()
+	controller.device=4; controller.button_index=JOY_BUTTON_A; controller.pressed=true
+	verify(controller.is_action_pressed("fire") and controller.is_action_pressed("ui_accept"),"alternate gamepad works in menus and combat")
+	var deck := OS.get_environment("PLAYTEST_PLATFORM")=="steamdeck"
+	verify(OS.has_feature("steam_deck")==deck and game.profile.settings.fullscreen==deck,"fresh platform display defaults")
+	game.show_save_select(); game.show_name_entry(); game.save_pilot_name("ACE")
 	verify(game.state=="title" and game.profile.levels.map(func(v: Variant) -> int: return int(v))==[0,0,0] and game.profile.highest_era==0,"new save begins at base progression")
 	game.new_run(); game.arena.set_physics_process(false); game.set_physics_process(false)
 	verify(game.state=="combat" and game.arena.active,"release launches combat")
@@ -29,7 +34,7 @@ func smoke() -> void:
 		var frames: SpriteFrames=Visuals.frames(int(entry.era),str(entry.id))
 		verify(frames.get_frame_count("idle")==int(entry.grid[0]),"packaged sprite: "+str(entry.path))
 	var audio_manifest: Array=JSON.parse_string(FileAccess.get_file_as_string("res://assets/audio/manifest.json"))
-	verify(audio_manifest.size()==140,"all seven audio palettes are packaged")
+	verify(audio_manifest.size()==146,"all seven audio palettes and six fanfares are packaged")
 	for entry: Dictionary in audio_manifest:
 		var stream: AudioStreamWAV=load("res://"+str(entry.path))
 		verify(stream!=null and stream.mix_rate==22050,"packaged audio: "+str(entry.path))

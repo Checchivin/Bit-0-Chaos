@@ -114,12 +114,13 @@ func run_tests() -> void:
 	verify(recorder.current.damage.has("Swarm Mother projectile"),"swept projectile collision retains the original attack source")
 	# Practice remains separately timed and cannot change progression with reporting on.
 	game.show_title(); primary=FileAccess.get_file_as_bytes(SAVE); var before: String=JSON.stringify(game.profile.data())
-	game.practice_boss=11; game.practice_wave=100; game.practice_rail=3; game.start_practice(); game.arena._physics_process(0.1)
+	game.practice_era=0; game.practice_boss=11; game.practice_wave=100; game.practice_rail=3; game.start_practice(); game.arena._physics_process(0.1)
 	var regular_time: float=recorder.regular_seconds
 	game.arena.invulnerable=0; game.arena.hit_player(5,"Chaos Engine beam / phase 3")
 	game.arena.damage_enemy(game.arena.boss_actor(),10000000); game.arena._physics_process(0.02)
 	row=recorder.encounters[-1]
 	verify(game.state=="practice_result" and row.practice and row.boss=="Chaos Engine" and row.rail=="RIGHT" and row.outcome=="cleared","practice reports identify boss, strength, orientation and outcome")
+	verify(row.era==0 and game.profile.display_era()==1,"Reports identify the practice era independently of the pilot")
 	verify(recorder.regular_seconds==regular_time and recorder.practice_seconds>0 and row.banked_bits==0,"practice timing and rewards stay separate from regular runs")
 	verify(FileAccess.get_file_as_bytes(SAVE)==primary and JSON.stringify(game.profile.data())==before,"recorded practice victory preserves the real save byte for byte")
 	game.start_practice(true); game.arena._physics_process(0.02); var retry_seed: int=game.run.seed_value

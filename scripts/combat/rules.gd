@@ -4,6 +4,7 @@ const DATA: Dictionary = preload("res://resources/balance.json").data
 const RAILS: Array[String] = ["BOTTOM", "LEFT", "TOP", "RIGHT"]
 const ENEMY_NAMES: Array[String] = ["Fault","Shunt","Splice","Sentinel","Guardian","Splitter","Fragment","Lancer","Swarm Mother","Prism Warden","Scrap Colossus","Chaos Engine"]
 const PRACTICE_BOSSES: Dictionary = {8:{"name":"Swarm Mother","wave":10},9:{"name":"Prism Warden","wave":20},10:{"name":"Scrap Colossus","wave":30},11:{"name":"Chaos Engine","wave":100}}
+const RUSH_ORDER: Array[int] = [8,9,10,11]
 const PRACTICE_WAVES: Array[int] = [10,20,30,50,100]
 static func boss_after(wave: int) -> String:
 	if wave <= 0: return "none"

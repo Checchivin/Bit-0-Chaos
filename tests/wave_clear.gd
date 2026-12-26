@@ -36,8 +36,13 @@ func run_tests() -> void:
 	game.arena.spawn({"kind":0,"x":100.0}); var target: Actor=game.arena.enemies[0]
 	target.position.y=409; game.arena._physics_process(0.02)
 	verify(game.run.wave==1 and game.arena.active and game.arena.targets_remaining()==1,"missed final target keeps wave active")
+	var sky_time: float=game.arena.starfield.seconds
 	game.arena.damage_enemy(target,1000); game.arena._physics_process(0.02)
+	verify(is_equal_approx(game.arena.starfield.seconds,sky_time+0.02),"the last kill carries sky motion into the next wave")
 	verify(game.run.wave==2 and game.profile.settled.count(game.run.run_id+":1:normal")==1,"destroying final target settles exactly once")
+	verify(game.arena.effects.size()==1 and game.arena.effects[0].get("destroyed",false),"final debris survives the seamless wave boundary")
+	game.arena._physics_process(0.42)
+	verify(game.arena.effects.is_empty() and game.run.wave==2,"carried debris expires without another settlement")
 	# Pending authored spawns survive recycling and keep the encounter active.
 	game.new_run(); game.arena.clear_transients(); game.arena.plan.clear(); game.arena.plan.append({"kind":0,"x":100.0,"delay":5.0}); game.arena.spawn_index=0
 	game.arena.spawn({"kind":0,"x":200.0}); game.arena.enemies[0].position.y=409

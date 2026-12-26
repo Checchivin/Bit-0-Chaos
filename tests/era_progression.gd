@@ -49,20 +49,51 @@ func run_tests() -> void:
 		game.run.wave=int(Rules.DATA.era_wave_thresholds[index]); game.run.kind="normal"
 		game.run.health=Rules.max_health(game.profile.levels); game.encounter_cleared()
 		verify(game.state=="boss_ready" and game.profile.highest_era==index-1 and game.profile.completed_boss_wave==0,"normal wave does not prematurely award era %d"%index)
+		game.audio.configure({"volume":0.3,"effects_volume":0,"music_volume":0.45})
 		game.encounter_cleared()
 		verify(game.state=="era_reveal" and game.profile.highest_era==index and game.arena.era==index and game.run.wave==int(Rules.DATA.era_wave_thresholds[index])+1,"boss victory commits and reveals era %d"%index)
 		var disk:=Profile.new(); disk.path=game.profile.path; disk.load_profile()
 		verify(disk.highest_era==index and disk.completed_boss_wave==int(Rules.DATA.era_wave_thresholds[index]) and int(disk.checkpoint.wave)==game.run.wave,"era %d and boss/checkpoint survive reload"%index)
-		game.show_shop(false); game.show_visual_menu("shop"); await process_frame; await process_frame
+		var reveal = game.pilot_art.reveal
+		var saved := JSON.stringify(game.profile.data())
+		var player: AudioStreamPlayer=game.audio.music_players[game.audio.active_music]
+		var fanfare: AudioStreamWAV=player.stream
+		verify(game.reveal_button.text=="Skip" and reveal.stage_era()==index-1 and game.audio.music_key=="%d/unlock"%index,"era %d starts from the old ship with a skippable score"%index)
+		verify(fanfare.loop_mode==AudioStreamWAV.LOOP_DISABLED and is_equal_approx(fanfare.get_length(),4.0),"era %d plays a four-second one-shot on the music channel"%index)
+		game._physics_process(reveal.DROP-0.02)
+		verify(reveal.stage_era()==index-1,"era %d holds the old palette until the downbeat"%index)
+		game._physics_process(0.04)
+		verify(reveal.stage_era()==index and player.stream==fanfare,"era %d changes on the chord without restarting music"%index)
+		game._physics_process(0.88)
+		verify(game.reveal_button.text=="Continue" and game.menu_body.self_modulate.a==1.0,"era %d settles into a readable continue prompt"%index)
+		game._physics_process(1.8)
+		verify(game.state=="era_reveal" and game.audio.music_key=="%d/music_menu"%index and JSON.stringify(game.profile.data())==saved,"era %d hands off to the new theme without writing rewards again"%index)
+		game.close_reveal()
+		verify(game.state=="shop" and game.pilot_art.reveal==null and not game.arena.active,"era %d returns to the upgrade stop"%index)
+		game.show_visual_menu("shop"); await process_frame; await process_frame
 		verify(game.menu_box.get_child_count()==11 and game.menu_box.get_minimum_size().y<=500,"all seven choices plus Auto/Back fit the menu")
 		for node: Node in game.menu_nodes():
 			if node is Button and node.disabled: verify(node.focus_mode==Control.FOCUS_NONE,"locked era skips navigation")
+		game.replay_era()
+		await process_frame
+		var replay = game.pilot_art.reveal
+		verify(replay.replay and replay.previous==index-1 and replay.target==index and game.audio.music_key=="%d/unlock"%index,"gallery replays the transition into era %d"%index)
+		game._physics_process(4.1)
+		game.close_reveal()
+		await process_frame; await process_frame
+		verify(game.state=="visual_menu" and game.gallery.choice==-1 and game.gallery.era==index and JSON.stringify(game.profile.data())==saved,"replaying era %d returns to Auto with the same progress"%index)
 	# Requirements can be met in the opposite order, across runs, with manual art retained.
 	fresh(game,"purchase-last"); game.profile.completed_boss_wave=200; game.profile.levels=[28,28,27]; game.profile.highest_era=5
+	game.profile.settings.reduced_effects=true; game.profile.settings.background_detail=0
 	game.profile.settings.visual_era=1; game.profile.bits=100000; game.purchase(2,true)
 	verify(game.state=="era_reveal" and game.profile.highest_era==6 and game.arena.era==1,"purchase finishes final unlock while respecting a manual selection")
 	var disk:=Profile.new(); disk.path=game.profile.path; disk.load_profile()
 	verify(disk.highest_era==6 and disk.settings.visual_era==1,"final unlock and manual style persist")
+	verify(game.pilot_art.reveal.stage_era()==6 and game.reveal_button.text=="Continue" and game.menu_body.self_modulate.a==1.0,"reduced motion and detail Off reveal the finished ship immediately")
+	game._physics_process(4.1)
+	verify(game.audio.music_key.is_empty() and game.audio.era==6 and game.profile.display_era()==1,"silent reveals still finish and leave the pinned preference alone")
+	game.close_reveal()
+	verify(game.state=="hangar" and game.audio.era==1,"leaving an unlock preview restores the pinned palette and audio")
 	# Insufficient investment waits for a later purchase; practice cannot earn milestones.
 	fresh(game,"boss-first"); game.run.wave=30; game.run.kind="regular"; game.encounter_cleared()
 	verify(game.profile.completed_boss_wave==30 and game.profile.highest_era==0,"boss milestone persists without enough upgrades")
@@ -100,6 +131,8 @@ func run_tests() -> void:
 			verify(frames.get_frame_count("idle")==6 and frames.get_frame_texture("idle",0).get_image().get_data()!=previous.get_frame_texture("idle",0).get_image().get_data(),"distinct six-frame family: %d/%s"%[style,str(entry.id)])
 		verify(CombatFX.pulse(style,0.5,Vector2(192,352),4,true).size()==1,"reduced pulse remains a single outline")
 		verify(Visuals.accent(style)!=Visuals.threat(style) and Visuals.core(style)!=Visuals.threat(style),"new palette distinguishes hazards from friendly/core colors")
+	game.audio.reset()
+	await create_timer(0.5).timeout
 	game.queue_free(); await process_frame
 	var report: String="%d ERA progression checks; %d failures\n"%[checks,failures.size()]+"\n".join(failures)+"\n\nEconomy: seeded normal-wave kills + clears + required bosses; no replay income or optional escorts.\n"+"\n".join(economy)+"\n"
 	print(report)

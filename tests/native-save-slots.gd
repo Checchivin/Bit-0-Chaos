@@ -18,9 +18,9 @@ func smoke() -> void:
 	root.add_child(game)
 	await process_frame
 	game.set_physics_process(false); game.arena.set_physics_process(false); game.audio.volume=0
-	assert(game.state=="startup_title" and game.active_save.is_empty() and game.title_art.visible and game.title_art.opening)
+	assert(game.state=="save_select" and game.active_save.is_empty() and game.title_art.visible and game.title_art.first_pilot)
 	await process_frame
-	assert(root.gui_get_focus_owner()==find_button(game,"Start run") and not game.hud.visible)
+	assert(root.gui_get_focus_owner()==find_button(game,"Create pilot") and not game.hud.visible)
 	find_button(game,"Settings").pressed.emit()
 	assert(game.state=="settings" and game.saves.entries().is_empty())
 	game.settings_back()
@@ -31,6 +31,8 @@ func smoke() -> void:
 	assert(find_button(game,"Original save")!=null and find_button(game,"Create pilot")!=null)
 	assert(root.gui_get_focus_owner() is Button)
 	find_button(game,"Create pilot").pressed.emit()
+	assert(game.state=="pilot_name" and not game.saves.exists("1"))
+	game.save_pilot_name("JET")
 	assert(game.active_save=="1" and game.state=="title")
 	assert(game.profile.bits==0 and Rules.progress(game.profile.levels)==0 and game.profile.highest_era==0)
 	assert(game.arena.era==0 and game.profile.checkpoint.is_empty())
@@ -47,7 +49,7 @@ func smoke() -> void:
 	assert(root.gui_get_focus_owner()==find_button(game,"Cancel"))
 	find_button(game,"Cancel").pressed.emit()
 	assert(game.saves.exists("1") and game.state=="save_select")
-	game.show_delete_confirmation("1"); find_button(game,"Delete Pilot 1").pressed.emit()
+	game.show_delete_confirmation("1"); find_button(game,"Delete JET").pressed.emit()
 	assert(not game.saves.exists("1") and game.saves.exists("2"))
 	game.create_save()
 	assert(game.active_save=="1" and game.profile.checkpoint.is_empty() and not FileAccess.file_exists(game.profile.path+".bak"))
@@ -58,5 +60,5 @@ func smoke() -> void:
 	assert(store.entries().size()==2 and not store.exists("original"))
 	game.show_save_select(); game.quit_game()
 	assert(FileAccess.get_file_as_bytes(original.path)==before and game.active_save.is_empty())
-	print("Native save selection: 22 smoke assertions passed; opening game title, pre-pilot settings, isolated fresh profiles, original progress, base wave one, switching, Cancel-first deletion and recovery copies; headless only.")
+	print("Native save selection: 23 smoke assertions passed; pilot-first launch, pre-pilot settings, isolated fresh profiles, original progress, base wave one, switching, Cancel-first deletion and recovery copies; headless only.")
 	game.free(); await create_timer(0.5).timeout; quit()

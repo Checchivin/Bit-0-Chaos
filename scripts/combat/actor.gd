@@ -43,6 +43,7 @@ func setup(type_value: int, era: int) -> void:
 
 func apply_art(era: int) -> void:
 	art_era=era
+	sprite.material = Visuals.lighting(era, false)
 	sprite.sprite_frames=Visuals.frames(era,Visuals.ENEMY_ART[kind]); sprite.play("idle")
 	update_pose()
 

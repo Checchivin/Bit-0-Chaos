@@ -16,6 +16,8 @@ python3 tools/audit_audio.py
 "$GODOT_BIN" --headless --path . --log-file "$LOG_DIR/bit-shifts.log" --script tests/chaos_shifts.gd -- --sandbox-profile --direct-profile
 "$GODOT_BIN" --headless --path . --log-file "$LOG_DIR/bit-prism.log" --script tests/prism_warden.gd -- --sandbox-profile --direct-profile
 "$GODOT_BIN" --headless --path . --log-file "$LOG_DIR/bit-practice.log" --script tests/practice.gd -- --sandbox-profile --direct-profile
+"$GODOT_BIN" --headless --path . --log-file "$LOG_DIR/bit-rush-records.log" --script tests/rush_records.gd -- --sandbox-profile
+"$GODOT_BIN" --headless --path . --log-file "$LOG_DIR/bit-ghost-exchange.log" --script tests/ghost_exchange.gd -- --sandbox-profile
 "$GODOT_BIN" --headless --path . --log-file "$LOG_DIR/bit-colossus.log" --script tests/scrap_colossus.gd -- --sandbox-profile --direct-profile
 "$GODOT_BIN" --headless --path . --log-file "$LOG_DIR/bit-chaos-engine.log" --script tests/chaos_engine.gd -- --sandbox-profile --direct-profile
 "$GODOT_BIN" --headless --path . --log-file "$LOG_DIR/bit-reports.log" --script tests/playtest_report.gd -- --sandbox-profile --direct-profile
@@ -28,3 +30,4 @@ python3 tools/audit_audio.py
 "$GODOT_BIN" --headless --path . --log-file "$LOG_DIR/bit-chaos-identity.log" --script tests/chaos_identity.gd -- --sandbox-profile --direct-profile
 "$GODOT_BIN" --headless --path . --log-file "$LOG_DIR/bit-era-progression.log" --script tests/era_progression.gd -- --sandbox-profile --direct-profile
 "$GODOT_BIN" --headless --path . --log-file "$LOG_DIR/bit-ui-journeys.log" --script tests/ui_journeys.gd -- --sandbox-profile
+"$GODOT_BIN" --headless --path . --log-file "$LOG_DIR/bit-arcade-controls.log" --script tests/arcade_controls.gd -- --sandbox-profile

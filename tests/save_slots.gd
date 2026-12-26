@@ -54,6 +54,7 @@ func run_tests() -> void:
 	await press_key(KEY_F10)
 	verify(FileAccess.get_file_as_bytes(original.path)==original_bytes and not DirAccess.dir_exists_absolute(store.directory),"control recovery at the picker cannot save the temporary empty profile over the original")
 	await press_key(KEY_DOWN); await press_key(KEY_ENTER)
+	await press_key(KEY_N); await press_key(KEY_X); await press_key(KEY_ENTER)
 	verify(game.state=="title" and game.active_save=="1" and store.exists("1"),"keyboard creates and selects the first fresh save")
 	verify(game.profile.bits==0 and Rules.progress(game.profile.levels)==0 and game.profile.highest_era==0 and game.profile.record==0 and game.profile.checkpoint.is_empty() and game.profile.settled.is_empty(),"fresh save starts without upgrades, currency, eras, records or a checkpoint")
 	verify(game.arena.era==0 and not game.hud.visible and game.menu_box.get_child(1).text.contains("Monochrome") and find_button(game,"Continue boss encounter")==null,"fresh save presents the actual opening look and launch flow")
@@ -70,6 +71,7 @@ func run_tests() -> void:
 	verify(game.state=="save_select" and game.active_save.is_empty() and game.profile.highest_era==0 and game.arena.enemies.is_empty(),"Change save returns to neutral selection and clears live gameplay")
 	verify(first_report.encounters.size()==1 and first_report.encounters[0].outcome=="title" and FileAccess.file_exists(store.reports_path("1").path_join(first_report.session_id+".json")),"leaving a save flushes its own report without mixing sessions")
 	find_button(game,"Create pilot").pressed.emit(); await process_frame
+	game.save_pilot_name("SKY")
 	verify(game.active_save=="2" and game.profile.bits==0 and Rules.progress(game.profile.levels)==0 and game.profile.settings.volume==0.3,"a second save has independent fresh progress and settings")
 	verify(game.profile.bank("same-encounter",20),"encounter settlement ledgers are independent between profiles")
 	game.profile.save(); game.change_save(); game.load_save("1")
@@ -155,8 +157,8 @@ func run_tests() -> void:
 	verify(not restarted.exists("original") and restarted.entries().size()==3,"fresh store discovery cannot resurrect the deleted original or its backup")
 	game.show_save_select(); await process_frame; await process_frame
 	verify(game.menu_box.get_minimum_size().x<=600 and root.gui_get_focus_owner() is Button,"save-selector labels and focus fit the existing keyboard/controller menu")
-	# Actual Quit at the opening title must not write the neutral profile over legacy data.
-	game.show_startup_title()
+	# Actual Quit at pilot selection must not write the neutral profile over legacy data.
+	game.show_save_select()
 	game.quit_game()
 	verify(FileAccess.get_file_as_bytes(store.legacy_path)==legacy_before and game.active_save.is_empty(),"quitting without a selected save writes no progression")
 	game.free(); await create_timer(0.5).timeout

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Offline design proof: shared runtime artwork + measured Godot menu layout.
 ## This is not a graphical desktop capture. Run with --headless --script.
+const Arcade := preload("res://scripts/ui/arcade_menu.gd")
 class SVGCanvas:
 	extends RefCounted
 	var elements: PackedStringArray=[]
@@ -9,9 +10,6 @@ class SVGCanvas:
 		elements.append('<rect x="%s" y="%s" width="%s" height="%s" fill="%s" opacity="%s"/>'%[rect.position.x,rect.position.y,rect.size.x,rect.size.y,color(tint),tint.a])
 	func draw_line(from: Vector2, to: Vector2, tint: Color, width: float) -> void:
 		elements.append('<path d="M %s %s L %s %s" fill="none" stroke="%s" stroke-width="%s" opacity="%s"/>'%[from.x,from.y,to.x,to.y,color(tint),width,tint.a])
-	func draw_arc(center: Vector2, radius: float, start: float, end: float, points: int, tint: Color, width: float, _antialias: bool) -> void:
-		for i: int in range(points-1):
-			draw_line(center+Vector2.from_angle(lerpf(start,end,float(i)/(points-1)))*radius,center+Vector2.from_angle(lerpf(start,end,float(i+1)/(points-1)))*radius,tint,width)
 	func draw_string(_font: Font, at: Vector2, value: String, _alignment: int, _width: float, font_size: int, tint: Color) -> void:
 		elements.append('<text x="%s" y="%s" font-family="Arial,sans-serif" font-size="%s" fill="%s">%s</text>'%[at.x,at.y,font_size,color(tint),value.xml_escape()])
 	func draw_texture_rect_region(texture: Texture2D, rect: Rect2, source: Rect2) -> void:
@@ -35,15 +33,12 @@ func capture() -> void:
 	game.saves.legacy_path=folder.path_join("dev-profile.json")
 	root.add_child(game); await process_frame
 	game.set_physics_process(false); game.arena.set_physics_process(false)
-	game.show_startup_title(); await process_frame; await process_frame
+	game.show_save_select(); await process_frame; await process_frame
 	var opening_canvas := SVGCanvas.new(); game.title_art.paint(opening_canvas)
 	for node: Node in game.menu_nodes():
 		if not node is Button: continue
-		var focused: bool=node.has_focus()
-		opening_canvas.draw_rect(node.get_global_rect(),Visuals.accent(0) if focused else Color("0e1825"))
-		var width: float=ThemeDB.fallback_font.get_string_size(node.text,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x
-		opening_canvas.draw_string(ThemeDB.fallback_font,node.global_position+Vector2((node.size.x-width)/2,30),node.text,0,-1,20,Color("080d16") if focused else Color("bdcbd6"))
-	assert(root.gui_get_focus_owner().text=="Start run" and game.active_save.is_empty(),"Opening title precedes save selection")
+		Arcade.paint_action(opening_canvas, node, node.global_position)
+	assert(root.gui_get_focus_owner().text=="Create pilot" and game.active_save.is_empty(),"Pilot selection precedes the title")
 	opening_canvas.save("res://builds/ui-proofs/title-opening.svg")
 	game.profile=Profile.new(); game.arena.profile=game.profile
 	game.profile.path=folder.path_join("proof-profile.json")
@@ -55,14 +50,9 @@ func capture() -> void:
 		await process_frame; await process_frame
 		var canvas := SVGCanvas.new(); game.title_art.paint(canvas)
 		for node: Node in game.menu_nodes():
-			if not node is Control or not node.visible: continue
-			if node is Button:
-				assert(node.get_global_rect().end.y<803,"Every title action must fit above the footer")
-				var focused: bool=node.has_focus()
-				canvas.draw_rect(node.get_global_rect(),Visuals.accent(era) if focused else Color("0e1825"))
-				canvas.draw_string(ThemeDB.fallback_font,node.global_position+Vector2(18,23),node.text,0,-1,17,Color("080d16") if focused else Color("bdcbd6"))
-			elif node is Label:
-				canvas.draw_string(ThemeDB.fallback_font,node.global_position+Vector2(0,15),node.text,0,-1,13,Color("8b9cad"))
+			if not node is Button: continue
+			assert(node.get_global_rect().end.y<803,"Every title action must fit above the footer")
+			Arcade.paint_action(canvas, node, node.global_position)
 		assert(root.gui_get_focus_owner().text=="Start run","Fresh title must focus Launch")
 		assert(not game.display.visible and not game.hud.visible,"Title hides combat presentation")
 		canvas.save("res://builds/ui-proofs/title-%s.svg"%("monochrome" if era==0 else "full-spectrum"))
@@ -70,16 +60,23 @@ func capture() -> void:
 	assert(not game.title_art.visible and game.display.visible,"Launch restores combat")
 	game.show_title(); await process_frame; await process_frame
 	assert(root.gui_get_focus_owner().text=="Continue wave 1","Existing checkpoint focuses Resume")
-	assert(game.menu_box.get_minimum_size().y<=425,"Resume and all other title actions fit without scrolling")
+	assert(game.menu_box.get_minimum_size().y<=game.menu_scroll.size.y,"Resume and all other title actions fit without scrolling")
+	game.profile.checkpoint.kind="regular"
+	game.show_title(); await process_frame; await process_frame
+	var boss_action: Button=root.gui_get_focus_owner()
+	assert(boss_action.text=="Continue boss encounter" and boss_action.size.x>=boss_action.text.length()*18+60,"Longest action fits with both arrows")
+	assert(game.menu_scroll.get_v_scroll_bar().visible==false,"All seven actions fit")
+	game.profile.checkpoint.kind="normal"
 	game.show_settings("title"); await process_frame
-	assert(not game.title_art.visible and game.menu.position==Vector2(237,147),"Nested menus restore their usual layout")
+	assert(game.title_art.visible and game.title_art.screen=="settings" and not game.menu_title.visible,"Settings uses the shared arcade backdrop")
 	game.show_title(); await process_frame
 	var event := InputEventJoypadButton.new(); event.button_index=JOY_BUTTON_DPAD_DOWN; event.pressed=true
 	Input.parse_input_event(event); await process_frame; await process_frame
 	assert(root.gui_get_focus_owner().text=="Hangar","Gamepad moves from Continue to Hangar")
+	assert(game.title_art.gamepad and game.title_art.hint.contains("D-PAD"),"Footer follows controller navigation")
 	event.pressed=false; Input.parse_input_event(event)
 	game.profile.settings.reduced_effects=true
 	var previous: float=game.title_art.clock; game.title_art._process(1.0)
 	assert(game.title_art.clock==previous,"Reduced effects freezes title motion")
-	print("Title proof: fresh/resume layouts, both era extremes, focus, gamepad navigation, combat/settings return and reduced effects passed. Offline SVG proofs saved.")
+	print("Title proof: fresh/resume layouts, Monochrome and Full Spectrum, focus, gamepad navigation, combat/settings return and reduced effects passed. Offline SVG proofs saved.")
 	game.queue_free(); await process_frame; quit()

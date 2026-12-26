@@ -45,6 +45,17 @@ func simulation(game: Control, era_value: int) -> String:
 func run_tests() -> void:
 	verify(Visuals.era(0)==0 and Visuals.era(1)==1 and Visuals.era(2)==2 and Visuals.era(4)==4,"all unlocked eras select the newest available art without losing later unlocks")
 	verify(Rules.era([6,6,6],30)==2 and int(Rules.DATA.available_eras)>=3,"Color Arcade renders at the wave-30 hybrid requirement")
+	for style in [0,1]:
+		var hull := Visuals.frames(style,"player").get_frame_texture("idle",0).get_image()
+		verify(hull.get_pixel(16,18).a==0 and hull.get_pixel(16,4).a>0,"the early scout has a hollow hull and visible nose")
+		for family: String in Visuals.ENEMY_ART:
+			var atlas := Visuals.texture(style,family)
+			var size := 96 if family in Visuals.Fleet.BOSSES else 32
+			verify(atlas is ImageTexture and atlas.get_size()==Vector2(2*size,size),"vector poses keep the gameplay pivot for "+family)
+			if size==96:
+				var center := atlas.get_image().get_region(Rect2i(44,44,8,8))
+				verify(center.is_invisible(),"the vector hull leaves room for the live boss core "+family)
+		verify(Visuals.ship_icon(style,[10,10,10]).get_size()==Vector2(64,64),"early pilot icon fits the selector")
 	for family: String in ["player","drone","diver","weaver","guardian","lancer","swarm_mother","prism_warden","scrap_colossus","chaos_engine"]:
 		verify(silhouette(2,family)!=silhouette(1,family),"Color Arcade has new silhouette geometry: "+family)
 	for family: String in ["swarm_mother","prism_warden","scrap_colossus","chaos_engine"]:
@@ -79,7 +90,7 @@ func run_tests() -> void:
 	game.profile.levels=[6,6,5]; game.profile.completed_boss_wave=30; game.profile.highest_era=1; game.profile.bits=1000; game.profile.checkpoint={}; game.profile.save()
 	game.purchase(2,true); await process_frame; await process_frame
 	verify(game.state=="era_reveal" and game.profile.highest_era==2 and game.arena.era==2,"committed purchase applies Color Arcade before the unlock reveal")
-	verify(root.gui_get_focus_owner() is Button and button(game,"Continue")!=null,"era reveal has a focused skip/continue action")
+	verify(root.gui_get_focus_owner() is Button and button(game,"Skip")!=null,"era reveal has a focused skip action")
 	var back := InputEventAction.new(); back.action="back"; back.pressed=true; game._input(back)
 	verify(game.state=="hangar" and not game.arena.active,"Back skips the reveal to its safe shop, without starting combat")
 	var disk := Profile.new(); disk.path=game.profile.path; disk.load_profile()
@@ -96,10 +107,33 @@ func run_tests() -> void:
 			for kind: int in [8,9,10,11]:
 				game.arena.clear_transients(); game.arena.spawn({"kind":kind,"x":192.0}); game.update_hud(); await process_frame
 				var boss: Actor=game.arena.boss_actor()
-				verify(boss.sprite.sprite_frames.get_frame_texture("idle",0).get_size()==Vector2(96,96) and str(boss.sprite.sprite_frames.get_frame_texture("idle",0).atlas.resource_path).contains("era_%02d"%era_value),"native boss %d loads the correct era %d on rail %d"%[kind,era_value,rail])
+				verify(boss.sprite.sprite_frames.get_frame_texture("idle",0).get_size()==Vector2(96,96) and boss.sprite.sprite_frames.get_frame_texture("idle",0).atlas==Visuals.texture(era_value,Visuals.ENEMY_ART[boss.kind]),"native boss %d loads the correct era %d on rail %d"%[kind,era_value,rail])
 			verify(game.sidebar.get_rect().end.y<game.hint.position.y and game.hint.get_rect().end.y<=860,"boss HUD stays within its upright sidebar at era %d rail %d"%[era_value,rail])
+	var existing: Actor=game.arena.boss_actor()
+	for style in [6,5,4,3,2,1,0]:
+		game.profile.highest_era=style
+		game.arena.apply_art()
+		verify((game.arena.player.material!=null)==(style>=3) and (existing.sprite.material!=null)==(style>=3),"live ship and boss lighting follow era %d"%style)
+		verify(game.arena.starfield.era==style and game.arena.starfield.sky.color==Visuals.background(style),"starfield follows active art for era %d"%style)
+	var field = game.arena.starfield
+	var start: float = field.seconds
+	game.profile.settings.reduced_effects=true
+	game.arena._physics_process(0.1)
+	verify(field.seconds==start,"reduced effects holds the sky still during combat")
+	game.profile.settings.reduced_effects=false
+	game.profile.settings.background_detail=0
+	game.arena.apply_background()
+	game.arena._physics_process(0.1)
+	verify(field.detail==0 and field.seconds==start,"disabled backgrounds stop scrolling")
+	game.profile.settings.background_detail=1
+	game.arena.apply_background()
+	game.arena._physics_process(0.1)
+	verify(field.detail==1 and is_equal_approx(field.seconds,start+0.1),"low detail resumes the existing starfield clock")
+	game.profile.settings.background_detail=2
 	var reference: String=simulation(game,0)
-	verify(simulation(game,1)==reference and simulation(game,2)==reference,"rendering era does not change five seconds of actual combat, damage, spawns or RNG")
+	for style in range(1,7):
+		verify(simulation(game,style)==reference,"era %d preserves five seconds of actual combat, damage, spawns and RNG"%style)
+	game.profile.highest_era=2
 	game.profile.settings.background_detail=0; game.profile.settings.reduced_effects=true; game.profile.save()
 	disk=Profile.new(); disk.path=game.profile.path; disk.load_profile()
 	verify(disk.settings.background_detail==0 and disk.settings.reduced_effects,"background density and reduced effects persist independently")

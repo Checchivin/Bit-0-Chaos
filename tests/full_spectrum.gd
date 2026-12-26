@@ -97,6 +97,8 @@ func run_tests() -> void:
 	verify(root.gui_get_focus_owner()==item(game,"Auto") and game.menu_box.get_minimum_size().y<=500,"Auto is focused and all seven choices fit the menu")
 	var baseline: String=combat(game)
 	await press_key(KEY_DOWN); await press_key(KEY_ENTER)
+	verify(root.gui_get_focus_owner()==game.gallery.apply_button and game.gallery.era==0 and game.arena.era==4 and game.profile.settings.visual_era== -1,"inspect Monochrome without changing the active palette")
+	await press_key(KEY_ENTER)
 	verify(game.profile.settings.visual_era==0 and game.arena.era==0 and combat(game)==baseline,"choosing a row applies its own era without changing stats, currency or run")
 	verify(root.gui_get_focus_owner()==item(game,"Monochrome") and (game.menu.get_theme_stylebox("panel") as StyleBoxFlat).border_color==Visuals.trim(0),"selected row receives focus and the menu adopts its theme")
 	var disk := Profile.new(); disk.path=game.profile.path; disk.load_profile()
@@ -135,14 +137,14 @@ func run_tests() -> void:
 	# Unlocks follow permanent rank; a manually chosen older era survives them.
 	game.profile.levels=[14,14,13]; game.profile.completed_boss_wave=80; game.profile.highest_era=3; game.profile.settings.visual_era=1; game.profile.checkpoint={}; game.purchase(2,true)
 	verify(game.state=="era_reveal" and game.profile.highest_era==4 and game.arena.era==1 and game.menu_box.get_child(1).text.contains("chosen look is still First Signal"),"final purchase unlocks Full Spectrum while respecting a manual preference")
-	verify(game.pilot_art.reveal_from==1 and game.pilot_art.reveal_to==4 and int(game.pilot_art.before_levels[2])==13 and int(game.profile.levels[2])==14,"reveal compares the actual pinned ship before the purchase against the unlocked look with its new part")
-	verify(game.audio.era==4 and game.audio.context=="menu","only the reveal briefly auditions the unlocked menu palette")
+	verify(game.pilot_art.reveal.previous==1 and game.pilot_art.reveal.target==4 and int(game.pilot_art.reveal.before_levels[2])==13 and int(game.profile.levels[2])==14,"reveal compares the actual pinned ship before the purchase against the unlocked look with its new part")
+	verify(game.audio.era==4 and game.audio.context=="unlock" and game.audio.music_key.is_empty(),"pinned style previews the unlock while respecting Master mute")
 	game.close_reveal()
 	verify(game.audio.era==1 and game.profile.display_era()==1,"leaving the reveal restores the pinned look and its sound")
 	disk=Profile.new(); disk.path=game.profile.path; disk.load_profile()
 	verify(disk.highest_era==4 and disk.settings.visual_era==1 and int(disk.levels[2])==14,"final unlock and manual preference survive reload together")
 	game.profile.settings.visual_era=-1; game.profile.levels=[14,14,13]; game.profile.completed_boss_wave=80; game.profile.highest_era=3; game.purchase(2,true)
-	verify(game.state=="era_reveal" and game.arena.era==4 and game.menu_box.get_child(1).text.contains("new look is already applied"),"Auto adopts Full Spectrum on the final purchase")
+	verify(game.state=="era_reveal" and game.arena.era==4 and game.menu_box.get_child(1).text.contains("WAVE 080 BOSS DEFEATED"),"Auto adopts Full Spectrum on the final purchase")
 	# Paused live bosses and both projectile pools retain their state on every rail.
 	game.profile.highest_era=6
 	for rail: int in range(4):
@@ -152,9 +154,11 @@ func run_tests() -> void:
 		game.arena.hostile.append({"pos":Vector2(40,100),"vel":Vector2(0,75),"life":3.0})
 		game.pause_game(); game.show_visual_menu("pause"); baseline=combat(game)
 		for style: int in range(int(Rules.DATA.available_eras)):
-			item(game,str(Rules.DATA.era_names[style])).pressed.emit(); await process_frame
+			item(game,str(Rules.DATA.era_names[style])).pressed.emit()
+			if not game.gallery.apply_button.disabled: game.gallery.apply_button.pressed.emit()
+			await process_frame
 			verify(paused and game.state=="visual_menu" and game.arena.era==style and boss.art_era==style and combat(game)==baseline,"style %d refreshes live art while preserving paused combat on rail %d"%[style,rail])
-			verify(str(boss.sprite.sprite_frames.get_frame_texture("idle",0).atlas.resource_path).contains("era_%02d"%style) and game.hud.rotation==0 and is_equal_approx(game.display.rotation,Rules.angle(rail)),"style %d keeps live boss textures and upright HUD correct on rail %d"%[style,rail])
+			verify(boss.sprite.sprite_frames.get_frame_texture("idle",0).atlas==Visuals.texture(style,Visuals.ENEMY_ART[boss.kind]) and game.hud.rotation==0 and is_equal_approx(game.display.rotation,Rules.angle(rail)),"style %d keeps live boss textures and upright HUD correct on rail %d"%[style,rail])
 		game._input(back); verify(game.state=="pause" and paused,"Back restores pause without resuming on rail %d"%rail)
 		game.show_settings("pause"); game.show_visual_menu("settings"); game._input(back)
 		verify(game.state=="settings" and game.return_state=="pause" and paused,"nested Settings return preserves pause context on rail %d"%rail)

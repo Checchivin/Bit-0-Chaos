@@ -28,7 +28,7 @@ func start(run: RunState, profile: Profile, boss: int) -> void:
 	if not enabled: return
 	if session_id.is_empty(): initialize(profile)
 	attempts+=1
-	current={"attempt":attempts,"run_id":run.run_id,"seed":run.seed_value,"wave":run.wave,"kind":run.kind,"practice":run.practice,"rail":Rules.RAILS[run.rail],"boss":Rules.ENEMY_NAMES[boss] if boss>=0 else "","levels":profile.levels.duplicate(),"era":profile.display_era(),"highest_era":profile.highest_era,"health_start":run.health,"health_end":run.health,"seconds":0.0,"damage":{},"hits":0,"returns":0,"volleys":0,"pulses":0,"last_damage_source":"","reward_committed":false,"banked_bits":0}
+	current={"attempt":attempts,"run_id":run.run_id,"seed":run.seed_value,"wave":run.wave,"kind":run.kind,"practice":run.practice,"rail":Rules.RAILS[run.rail],"boss":Rules.ENEMY_NAMES[boss] if boss>=0 else "","levels":profile.levels.duplicate(),"era":run.display_era(profile),"highest_era":profile.highest_era,"health_start":run.health,"health_end":run.health,"seconds":0.0,"damage":{},"hits":0,"returns":0,"volleys":0,"pulses":0,"last_damage_source":"","reward_committed":false,"banked_bits":0}
 	if not run.practice:
 		affordability(profile)
 		if boss>=0 and not milestones.has("first_boss_seconds"): milestones.first_boss_seconds=regular_seconds

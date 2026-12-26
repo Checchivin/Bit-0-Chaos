@@ -1,6 +1,9 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3 uid="uid://cmpremh61sscn"]
 
-[ext_resource type="Script" path="res://scripts/ui/flight_hud.gd" id="1_hud"]
+[ext_resource type="Script" uid="uid://c6t0ryl1i4pun" path="res://scripts/ui/flight_hud.gd" id="1_hud"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_boss_fill"]
+bg_color = Color(0.956863, 0.435294, 0.513725, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_meter_bg"]
 bg_color = Color(0.160784, 0.215686, 0.27451, 1)
@@ -16,10 +19,7 @@ bg_color = Color(0.196078, 0.807843, 0.94902, 1)
 [sub_resource type="StyleBoxFlat" id="StyleBox_pulse_fill"]
 bg_color = Color(0.286275, 0.886275, 0.815686, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBox_boss_fill"]
-bg_color = Color(0.956863, 0.435294, 0.513725, 1)
-
-[node name="HUD" type="Control"]
+[node name="HUD" type="Control" unique_id=1309174449]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -29,172 +29,203 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_hud")
 
-[node name="SidebarFrame" type="ColorRect" parent="."]
+[node name="SidebarFrame" type="ColorRect" parent="." unique_id=1814405604]
 unique_name_in_owner = true
-offset_left = 800.0
-offset_top = 64.0
+layout_mode = 0
+offset_left = 812.0
 offset_right = 1084.0
 offset_bottom = 832.0
 mouse_filter = 2
 color = Color(0.094118, 0.137255, 0.223529, 1)
 
-
-[node name="WaveInfo" type="Label" parent="."]
+[node name="WaveInfo" type="Label" parent="." unique_id=1713175928]
 unique_name_in_owner = true
-offset_left = 24.0
-offset_top = 16.0
-offset_right = 774.0
-offset_bottom = 56.0
-theme_override_font_sizes/font_size = 22
-text = "Wave 1  ·  North rail"
-
-[node name="BossHealth" type="ProgressBar" parent="."]
-unique_name_in_owner = true
-offset_left = 24.0
-offset_top = 50.0
-offset_right = 792.0
-offset_bottom = 58.0
-visible = false
-show_percentage = false
-theme_override_styles/fill = SubResource("StyleBox_boss_fill")
-
-[node name="FlightPanel" type="Control" parent="."]
 layout_mode = 0
+offset_left = 24.0
+offset_right = 792.0
+offset_bottom = 56.0
+theme_override_font_sizes/font_size = 14
+text = "Wave 1  ·  North rail"
+clip_text = true
 
-[node name="Hull" type="Control" parent="FlightPanel"]
-offset_left = 817.0
-offset_top = 104.0
-offset_right = 1062.0
-offset_bottom = 206.0
-
-[node name="Caption" type="Label" parent="FlightPanel/Hull"]
-offset_left = 0.0
-offset_top = 0.0
-offset_right = 120.0
-offset_bottom = 22.0
-theme_override_font_sizes/font_size = 18
-text = "Hull"
-
-[node name="HullValue" type="Label" parent="FlightPanel/Hull"]
+[node name="BossHealth" type="ProgressBar" parent="." unique_id=1361669728]
 unique_name_in_owner = true
-offset_left = 0.0
-offset_top = 27.0
-offset_right = 245.0
-offset_bottom = 58.0
-theme_override_font_sizes/font_size = 26
-text = "100 / 100"
-
-[node name="HullMeter" type="ProgressBar" parent="FlightPanel/Hull"]
-unique_name_in_owner = true
-offset_top = 68.0
-offset_right = 245.0
-offset_bottom = 78.0
-value = 100.0
+visible = false
+layout_mode = 0
+offset_left = 24.0
+offset_top = 40.0
+offset_right = 728.0
+offset_bottom = 56.0
+theme_override_styles/fill = SubResource("StyleBox_boss_fill")
+step = 0.0
 show_percentage = false
+
+[node name="FlightPanel" type="Control" parent="." unique_id=2078579850]
+anchors_preset = 0
+
+[node name="Hull" type="Control" parent="FlightPanel" unique_id=795649401]
+anchors_preset = 0
+offset_left = 828.0
+offset_top = 116.0
+offset_right = 1068.0
+offset_bottom = 222.0
+
+[node name="Caption" type="Label" parent="FlightPanel/Hull" unique_id=1956928948]
+layout_mode = 0
+offset_right = 150.0
+offset_bottom = 24.0
+theme_override_font_sizes/font_size = 14
+text = "Hull"
+clip_text = true
+
+[node name="HullValue" type="Label" parent="FlightPanel/Hull" unique_id=1861393133]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 26.0
+offset_right = 240.0
+offset_bottom = 56.0
+theme_override_font_sizes/font_size = 14
+text = "100 / 100"
+clip_text = true
+
+[node name="HullMeter" type="ProgressBar" parent="FlightPanel/Hull" unique_id=665746782]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 62.0
+offset_right = 240.0
+offset_bottom = 84.0
 theme_override_styles/background = SubResource("StyleBox_meter_bg")
 theme_override_styles/fill = SubResource("StyleBox_hull_fill")
+step = 0.0
+value = 100.0
+show_percentage = false
 
-[node name="Warning" type="Label" parent="FlightPanel/Hull"]
+[node name="Warning" type="Label" parent="FlightPanel/Hull" unique_id=236048028]
 unique_name_in_owner = true
-offset_left = 184.0
-offset_top = 79.0
-offset_right = 245.0
-offset_bottom = 101.0
+visible = false
+layout_mode = 0
+offset_left = 158.0
+offset_right = 240.0
+offset_bottom = 24.0
 theme_override_colors/font_color = Color(0.956863, 0.435294, 0.513725, 1)
 theme_override_font_sizes/font_size = 14
 text = "LOW"
-visible = false
+clip_text = true
 
-[node name="Divider" type="ColorRect" parent="FlightPanel/Hull"]
-offset_top = 90.0
-offset_right = 245.0
-offset_bottom = 91.0
+[node name="Divider" type="ColorRect" parent="FlightPanel/Hull" unique_id=605611671]
+layout_mode = 0
+offset_top = 98.0
+offset_right = 240.0
+offset_bottom = 100.0
 mouse_filter = 2
-color = Color(0.286275, 0.886275, 0.815686, 0.38)
+color = Color(0.25, 0.17, 0.48, 1)
 
-[node name="Pulse" type="Control" parent="FlightPanel"]
-offset_left = 817.0
-offset_top = 212.0
-offset_right = 1062.0
-offset_bottom = 318.0
+[node name="Pulse" type="Control" parent="FlightPanel" unique_id=395251896]
+anchors_preset = 0
+offset_left = 828.0
+offset_top = 228.0
+offset_right = 1068.0
+offset_bottom = 334.0
 
-[node name="Caption" type="Label" parent="FlightPanel/Pulse"]
-offset_left = 0.0
-offset_top = 0.0
-offset_right = 120.0
-offset_bottom = 22.0
-theme_override_font_sizes/font_size = 18
+[node name="Caption" type="Label" parent="FlightPanel/Pulse" unique_id=256969459]
+layout_mode = 0
+offset_right = 150.0
+offset_bottom = 24.0
+theme_override_font_sizes/font_size = 14
 text = "Pulse"
+clip_text = true
 
-[node name="PulseValue" type="Label" parent="FlightPanel/Pulse"]
+[node name="PulseValue" type="Label" parent="FlightPanel/Pulse" unique_id=876110418]
 unique_name_in_owner = true
-offset_left = 0.0
-offset_top = 27.0
-offset_right = 245.0
-offset_bottom = 58.0
-theme_override_font_sizes/font_size = 26
+layout_mode = 0
+offset_top = 26.0
+offset_right = 240.0
+offset_bottom = 56.0
+theme_override_font_sizes/font_size = 14
 text = "Ready"
+clip_text = true
 
-[node name="PulseMeter" type="ProgressBar" parent="FlightPanel/Pulse"]
+[node name="PulseMeter" type="ProgressBar" parent="FlightPanel/Pulse" unique_id=1962298744]
 unique_name_in_owner = true
-offset_top = 68.0
-offset_right = 245.0
-offset_bottom = 78.0
-value = 100.0
-show_percentage = false
+layout_mode = 0
+offset_top = 62.0
+offset_right = 240.0
+offset_bottom = 84.0
 theme_override_styles/background = SubResource("StyleBox_meter_bg")
 theme_override_styles/fill = SubResource("StyleBox_pulse_fill")
+step = 0.0
+value = 100.0
+show_percentage = false
 
-[node name="Divider" type="ColorRect" parent="FlightPanel/Pulse"]
-offset_top = 90.0
-offset_right = 245.0
-offset_bottom = 91.0
+[node name="Divider" type="ColorRect" parent="FlightPanel/Pulse" unique_id=5571544]
+layout_mode = 0
+offset_top = 98.0
+offset_right = 240.0
+offset_bottom = 100.0
 mouse_filter = 2
-color = Color(0.286275, 0.886275, 0.815686, 0.38)
+color = Color(0.25, 0.17, 0.48, 1)
 
-[node name="FlightValue" type="Label" parent="FlightPanel"]
+[node name="FlightValue" type="Label" parent="FlightPanel" unique_id=1713845030]
 unique_name_in_owner = true
-offset_left = 817.0
-offset_top = 314.0
-offset_right = 1062.0
-offset_bottom = 374.0
-theme_override_font_sizes/font_size = 17
-text = "Targets  0\nScore    0"
+layout_mode = 0
+offset_left = 828.0
+offset_top = 8.0
+offset_right = 1068.0
+offset_bottom = 96.0
+theme_override_font_sizes/font_size = 14
+text = "Targets  0
+Score    0"
+clip_text = true
 
-[node name="Divider" type="ColorRect" parent="FlightPanel"]
-offset_left = 817.0
-offset_top = 379.0
-offset_right = 1062.0
-offset_bottom = 380.0
+[node name="Divider" type="ColorRect" parent="FlightPanel" unique_id=913117406]
+layout_mode = 0
+offset_left = 828.0
+offset_top = 101.0
+offset_right = 1068.0
+offset_bottom = 103.0
 mouse_filter = 2
-color = Color(0.286275, 0.886275, 0.815686, 0.38)
+color = Color(0.25, 0.17, 0.48, 1)
 
-[node name="Sidebar" type="Label" parent="."]
-unique_name_in_owner = true
-offset_left = 817.0
-offset_top = 396.0
-offset_right = 1062.0
-offset_bottom = 630.0
-theme_override_font_sizes/font_size = 18
+[node name="Counters" type="Label" parent="FlightPanel" unique_id=881488591]
+layout_mode = 0
+offset_left = 828.0
+offset_top = 347.0
+offset_right = 1068.0
+offset_bottom = 463.0
+theme_override_font_sizes/font_size = 14
+text = "Targets 0
+Bits 0"
+clip_text = true
 
-[node name="TutorialArt" type="TextureRect" parent="."]
+[node name="Sidebar" type="Label" parent="." unique_id=1885883916]
 unique_name_in_owner = true
-offset_left = 817.0
-offset_top = 622.0
-offset_right = 881.0
-offset_bottom = 686.0
+layout_mode = 0
+offset_left = 828.0
+offset_top = 483.0
+offset_right = 1068.0
+offset_bottom = 647.0
+theme_override_font_sizes/font_size = 14
+clip_text = true
+
+[node name="TutorialArt" type="TextureRect" parent="." unique_id=1264935713]
+unique_name_in_owner = true
 visible = false
-mouse_filter = 2
 texture_filter = 1
+layout_mode = 0
+offset_left = 908.0
+offset_top = 548.0
+offset_right = 988.0
+offset_bottom = 628.0
+mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Hint" type="Label" parent="."]
+[node name="Hint" type="Label" parent="." unique_id=259739626]
 unique_name_in_owner = true
-offset_left = 817.0
-offset_top = 688.0
-offset_right = 1063.0
-offset_bottom = 814.0
-theme_override_font_sizes/font_size = 16
-autowrap_mode = 2
-
+layout_mode = 0
+offset_left = 828.0
+offset_top = 650.0
+offset_right = 1068.0
+offset_bottom = 816.0
+theme_override_font_sizes/font_size = 14
+clip_text = true

@@ -18,6 +18,7 @@ func apply_art(era: int, levels: Array = [0, 0, 0]) -> void:
 	hull.sprite_frames = Visuals.component(era, "player", int(safe_levels[0]))
 	weapon.sprite_frames = Visuals.component(era, "weapon", int(safe_levels[1]))
 	for layer: AnimatedSprite2D in [engine, hull, weapon]:
+		layer.material = Visuals.lighting(era, true)
 		layer.play("idle")
 	engine.z_index = 0
 	hull.z_index = 1

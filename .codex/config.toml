@@ -1,0 +1,3 @@
+[mcp_servers.godot]
+command = "/Users/vincentchechi/Projects/Bit-0-Chaos/addons/godot_mcp/bin/macos-arm64/godot-mcp-host"
+args = ["connect", "--project", "/Users/vincentchechi/Projects/Bit-0-Chaos"]
